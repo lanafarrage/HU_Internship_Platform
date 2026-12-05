@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "accounts",
     "dashboards",
     "assistant",
+    "placements",
 ]
 
 
@@ -155,7 +156,19 @@ AI_API_KEY = os.environ.get("GROQ_API_KEY", "")
 AI_BASE_URL = "https://api.groq.com/openai/v1"
 AI_MODEL = os.environ.get("AI_MODEL", "openai/gpt-oss-120b")
 AI_TIMEOUT = 20                    # seconds to wait for the AI
-AI_MAX_TOKENS = 1500                # max length of an answer
+AI_MAX_TOKENS = 1500               # max length of an answer
 AI_MAX_QUESTION_LENGTH = 500       # characters a user may send
 AI_HISTORY_LIMIT = 10              # messages remembered per user
 AI_RATE_LIMIT_PER_MINUTE = 10      # questions per user per minute
+
+# ---- Commute distance & travel time (STH-57) ----
+# Free OpenStreetMap services by default (no API key needed). Both public
+# servers are for light use only; point these at your own instance or another
+# provider for heavier traffic.
+MAPS_ENABLED = os.environ.get("MAPS_ENABLED", "1") == "1"
+MAPS_GEOCODER_URL = os.environ.get("MAPS_GEOCODER_URL", "https://nominatim.openstreetmap.org/search")
+MAPS_ROUTER_URL = os.environ.get("MAPS_ROUTER_URL", "https://router.project-osrm.org/route/v1/driving")
+MAPS_COUNTRY_CODES = os.environ.get("MAPS_COUNTRY_CODES", "lb")   # limit address lookups to Lebanon
+MAPS_USER_AGENT = "HUIntern/1.0 (university internship platform)"  # required by Nominatim's usage policy
+MAPS_TIMEOUT = 6                    # seconds per request
+MAPS_CACHE_SECONDS = 60 * 60 * 24 * 7

@@ -1,0 +1,41 @@
+{% extends "portal_base.html" %}
+{% block title %}Evaluation of {{ evaluation.student.display_name }}{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{{ evaluation.get_kind_display }} evaluation</h2>
+    <p>{{ evaluation.student.display_name }} · {{ evaluation.placement.title }} at {{ evaluation.placement.company_name }}</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill">Overall {{ evaluation.overall_rating }}/5</span>
+</div>
+
+<section class="pt-panel">
+  <p class="muted">By {{ evaluation.evaluator.display_name }} ({{ evaluation.get_evaluator_type_display|lower }}) on {{ evaluation.submitted_at|date:"M j, Y" }}</p>
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <tbody>
+        {% for label, value in evaluation.ratings %}
+        <tr>
+          <th style="width:40%">{{ label }}</th>
+          <td>
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="pt-bar" style="flex:1"><span style="width:{% widthratio value 5 100 %}%"></span></div>
+              <strong>{{ value }}/5</strong>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <dl class="pt-dl" style="margin-top:18px">
+    <dt>Strengths</dt><dd class="pt-text">{{ evaluation.strengths }}</dd>
+    <dt>To improve</dt><dd class="pt-text">{{ evaluation.areas_for_improvement }}</dd>
+    {% if evaluation.comments %}<dt>Comments</dt><dd class="pt-text">{{ evaluation.comments }}</dd>{% endif %}
+  </dl>
+  <p style="margin-top:16px"><a class="btn btn-ghost btn-sm" href="{% url 'placements:detail' evaluation.placement.pk %}">← Back to placement</a></p>
+</section>
+{% endblock %}

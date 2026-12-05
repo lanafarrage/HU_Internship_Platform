@@ -1,0 +1,57 @@
+{% extends "portal_base.html" %}
+{% block title %}Rank applicants: {{ listing.title }}{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'listing_applicants' listing.pk %}">← Applicants</a>
+    <h2>Best-fit applicants: {{ listing.title }}</h2>
+    <p>Pending and accepted applicants, compared with the internship's requirements.</p>
+  </div>
+  <div class="pt-spacer"></div>
+  {% if rows %}
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit"><span class="material-symbols-outlined">auto_awesome</span>{% if ran %}Run again{% else %}Rank with AI{% endif %}</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if ai_error %}<div class="pt-msg error">{{ ai_error }} Showing the skill-match ranking instead.</div>{% endif %}
+{% if ai_used %}
+  <div class="pt-callout" style="margin-bottom:16px">
+    <span class="pt-ai-badge">AI</span>
+    {% if advice %}{{ advice }}{% else %}Ranked by the AI using skills, experience, education, cover letter and CV.{% endif %}
+    <div class="muted small" style="margin-top:6px">AI suggestions support your decision; they don't change any application. Names are not sent to the AI.</div>
+  </div>
+{% elif not ran %}
+  <div class="pt-callout" style="margin-bottom:16px">This is the plain skill-match order. Click <strong>Rank with AI</strong> for a deeper comparison of each applicant's profile, experience, cover letter and CV.</div>
+{% endif %}
+{% if truncated %}<div class="pt-msg warning">Only the top {{ max_candidates }} applicants by skill match were sent to the AI; {{ truncated }} more are listed after them.</div>{% endif %}
+
+<section class="pt-panel">
+  <ul class="pt-list">
+    {% for row in rows %}
+    <li class="pt-row" style="align-items:flex-start">
+      <strong class="muted" style="width:28px">#{{ forloop.counter }}</strong>
+      <div class="pt-row-main">
+        <strong>{{ row.application.student.full_name }}</strong>
+        <span class="muted">Applied {{ row.application.applied_at|date:"M j, Y" }} · skill match {% if row.baseline is not None %}{{ row.baseline }}%{% else %}n/a{% endif %}</span>
+        {% if row.summary %}<p style="margin:6px 0">{{ row.summary }}</p>{% endif %}
+        {% if row.strengths %}<ul class="pt-chips">{% for s in row.strengths %}<li class="pt-chip good">✓ {{ s }}</li>{% endfor %}</ul>{% elif row.matched %}<ul class="pt-chips">{% for s in row.matched %}<li class="pt-chip good">✓ {{ s }}</li>{% endfor %}</ul>{% endif %}
+        {% if row.gaps %}<ul class="pt-chips">{% for s in row.gaps %}<li class="pt-chip gap">✗ {{ s }}</li>{% endfor %}</ul>{% elif row.missing %}<ul class="pt-chips">{% for s in row.missing %}<li class="pt-chip gap">✗ {{ s }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div style="width:160px">
+        {% if row.fit_score is not None %}
+          <div class="pt-bar"><span style="width:{{ row.fit_score }}%"></span></div>
+          <div class="small" style="margin-top:4px"><strong>{{ row.fit_score }}</strong>/100 {% if ai_used and row.summary %}fit{% else %}match{% endif %}</div>
+        {% endif %}
+        <span class="pill pill-{{ row.application.status }}" style="margin-top:6px">{{ row.application.status }}</span>
+      </div>
+    </li>
+    {% empty %}
+    <li class="pt-empty">There are no pending or accepted applicants to rank.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

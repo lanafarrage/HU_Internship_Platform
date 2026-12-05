@@ -1,0 +1,66 @@
+{% extends "portal_base.html" %}
+{% block title %}Applicants{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Applicants</h2>
+    <p>Applications to {{ user.company_name|default:"your company" }}'s internships. Accepting a student proposes a placement to the university coordinator.</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <a class="btn btn-secondary" href="{% url 'assistant:action_new' %}"><span class="material-symbols-outlined">auto_awesome</span>Ask AI to act on applicants</a>
+</div>
+
+<div class="pt-tabs">
+  <a class="pt-tab {% if not status %}is-active{% endif %}" href="?{% if listing_id %}listing={{ listing_id }}{% endif %}">All</a>
+  {% for s in statuses %}
+    <a class="pt-tab {% if status == s %}is-active{% endif %}" href="?status={{ s }}{% if listing_id %}&listing={{ listing_id }}{% endif %}">{{ s }}</a>
+  {% endfor %}
+  <form method="get" class="inline-form" style="margin-left:auto">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <select name="listing" onchange="this.form.submit()" aria-label="Filter by internship">
+      <option value="">All internships</option>
+      {% for l in listings %}<option value="{{ l.pk }}" {% if l.pk == listing_id %}selected{% endif %}>{{ l.title }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-sm" type="submit">Filter</button></noscript>
+  </form>
+</div>
+
+<section class="pt-panel">
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead>
+        <tr><th>Student</th><th>Internship</th><th>Applied</th><th>Status</th><th>Update status</th></tr>
+      </thead>
+      <tbody>
+        {% for a in applications %}
+        <tr>
+          <td><strong>{{ a.student.full_name }}</strong>
+            {% if a.cover_letter %}<details><summary class="muted small">Cover letter</summary><p class="pt-text small">{{ a.cover_letter }}</p></details>{% endif %}
+          </td>
+          <td><a href="{% url 'listing_applicants' a.listing.pk %}">{{ a.listing.title }}</a></td>
+          <td class="muted">{{ a.applied_at|date:"M j, Y" }}</td>
+          <td><span class="pill pill-{{ a.status }}">{{ a.status }}</span></td>
+          <td>
+            {% if a.status == "Withdrawn" %}
+              <span class="muted small">Withdrawn by the student</span>
+            {% else %}
+            <form method="post" action="{% url 'update_application_status' a.pk %}" class="inline-form">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <select name="status" aria-label="Status for {{ a.student.full_name }}">
+                {% for s in company_statuses %}<option value="{{ s }}" {% if a.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-sm" type="submit">Save</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="pt-empty">No applications{% if status or listing_id %} match these filters{% else %} yet{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

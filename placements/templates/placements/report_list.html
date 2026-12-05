@@ -1,0 +1,56 @@
+{% extends "portal_base.html" %}
+{% block title %}Progress reports{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{% if user.role == "student" %}My progress reports{% else %}Progress reports{% endif %}</h2>
+    <p>
+      {% if user.role == "student" %}Submit a report for your active placement and follow your supervisor's feedback.
+      {% elif user.role == "supervisor" %}Reports from the students assigned to you.
+      {% else %}Every progress report submitted on the platform.{% endif %}
+    </p>
+  </div>
+  <div class="pt-spacer"></div>
+  {% for p in active_placements %}
+    <a class="btn" href="{% url 'placements:report_create' p.pk %}">+ New report{% if active_placements|length > 1 %}: {{ p.title }}{% endif %}</a>
+  {% endfor %}
+</div>
+
+{% if user.role == "student" and not active_placements %}
+  <div class="pt-callout warn" style="margin-bottom:16px">You can submit progress reports once you have an approved placement.</div>
+{% endif %}
+
+<div class="pt-tabs">
+  <a class="pt-tab {% if not status %}is-active{% endif %}" href="?">All</a>
+  {% for value, label in statuses %}
+    <a class="pt-tab {% if status == value %}is-active{% endif %}" href="?status={{ value }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<section class="pt-panel">
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead>
+        <tr>
+          <th>Report</th>{% if user.role != "student" %}<th>Student</th>{% endif %}<th>Placement</th><th>Submitted</th><th>Status</th><th>Feedback</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td><a href="{% url 'placements:report_detail' r.pk %}"><strong>{{ r.title }}</strong></a></td>
+          {% if user.role != "student" %}<td>{{ r.student.display_name }}</td>{% endif %}
+          <td>{{ r.placement.title }}<br><span class="muted small">{{ r.placement.company_name }}</span></td>
+          <td class="muted">{{ r.submitted_at|date:"M j, Y" }}</td>
+          <td><span class="pill pill-{{ r.status }}">{{ r.get_status_display }}</span></td>
+          <td>{% if r.feedback %}{{ r.feedback|truncatechars:70 }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="pt-empty">No reports{% if status %} with this status{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

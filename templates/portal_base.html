@@ -1,0 +1,74 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}HUIntern{% endblock %} | HUIntern</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <header class="pt-header">
+    <div class="pt-header-inner">
+      <a class="pt-brand" href="{% url 'accounts:site_home' %}">
+        <span class="pt-brand-icon"><span class="material-symbols-outlined">
+          {% if user.role == "coordinator" %}admin_panel_settings{% elif user.role == "supervisor" %}school{% elif user.role == "company_rep" %}domain{% else %}person{% endif %}
+        </span></span>
+        <span>
+          <h1>HUIntern</h1>
+          <p>{% if user.role == "company_rep" %}{{ user.company_name|default:"Company" }} · {% endif %}{{ user.get_role_display }} portal</p>
+        </span>
+      </a>
+
+      {% if user.is_authenticated %}
+      <nav class="pt-nav" aria-label="Portal navigation">
+        {% with name=request.resolver_match.view_name %}
+        {% if user.role == "student" %}
+          <a class="pt-nav-link {% if name == 'dashboards:student' %}is-active{% endif %}" href="{% url 'dashboards:student' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+          <a class="pt-nav-link" href="{% url 'browse_internships' %}"><span class="material-symbols-outlined">work</span>Internships</a>
+          <a class="pt-nav-link {% if name == 'my_applications' %}is-active{% endif %}" href="{% url 'my_applications' %}"><span class="material-symbols-outlined">description</span>Applications</a>
+          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">badge</span>Placements</a>
+          <a class="pt-nav-link {% if name == 'placements:report_list' %}is-active{% endif %}" href="{% url 'placements:report_list' %}"><span class="material-symbols-outlined">assignment</span>Reports</a>
+        {% elif user.role == "company_rep" %}
+          <a class="pt-nav-link {% if name == 'dashboards:company' %}is-active{% endif %}" href="{% url 'dashboards:company' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+          <a class="pt-nav-link {% if name == 'company_applications' %}is-active{% endif %}" href="{% url 'company_applications' %}"><span class="material-symbols-outlined">group</span>Applicants</a>
+          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">badge</span>Interns</a>
+          <a class="pt-nav-link {% if name == 'assistant:action_new' %}is-active{% endif %}" href="{% url 'assistant:action_new' %}"><span class="material-symbols-outlined">auto_awesome</span>AI actions</a>
+        {% elif user.role == "coordinator" %}
+          <a class="pt-nav-link {% if name == 'dashboards:coordinator' %}is-active{% endif %}" href="{% url 'dashboards:coordinator' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">fact_check</span>Placements</a>
+          <a class="pt-nav-link {% if name == 'placements:report_list' %}is-active{% endif %}" href="{% url 'placements:report_list' %}"><span class="material-symbols-outlined">assignment</span>Reports</a>
+          <a class="pt-nav-link {% if name == 'placements:evaluation_list' %}is-active{% endif %}" href="{% url 'placements:evaluation_list' %}"><span class="material-symbols-outlined">grading</span>Evaluations</a>
+        {% elif user.role == "supervisor" %}
+          <a class="pt-nav-link {% if name == 'dashboards:supervisor' %}is-active{% endif %}" href="{% url 'dashboards:supervisor' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">groups</span>My students</a>
+          <a class="pt-nav-link {% if name == 'placements:report_list' %}is-active{% endif %}" href="{% url 'placements:report_list' %}"><span class="material-symbols-outlined">assignment</span>Reports</a>
+          <a class="pt-nav-link {% if name == 'placements:evaluation_list' %}is-active{% endif %}" href="{% url 'placements:evaluation_list' %}"><span class="material-symbols-outlined">grading</span>Evaluations</a>
+        {% endif %}
+        {% endwith %}
+        <a class="pt-nav-link" href="{% url 'assistant:chat' %}"><span class="material-symbols-outlined">chat_bubble</span>Assistant</a>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="pt-nav-link"><span class="material-symbols-outlined">logout</span>Logout</button>
+        </form>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="pt-main">
+    <div class="pt-container {% block container_class %}{% endblock %}">
+      {% for message in messages %}
+        <div class="pt-msg {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="pt-footer">© {% now "Y" %} Haigazian University. HUIntern Industry Partnership Network.</footer>
+</body>
+</html>

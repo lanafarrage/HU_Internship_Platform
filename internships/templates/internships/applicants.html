@@ -20,7 +20,11 @@
                     <p>{{ user.company_name|default:"Company representative" }}</p>
                 </div>
             </div>
-            <a class="nav-link" href="{% url 'dashboards:company' %}">Back to dashboard</a>
+            <div>
+                <a class="nav-link" href="{% url 'assistant:rank_applicants' listing.pk %}">✨ Rank with AI</a>
+                <a class="nav-link" href="{% url 'company_applications' %}">All applicants</a>
+                <a class="nav-link" href="{% url 'dashboards:company' %}">Back to dashboard</a>
+            </div>
         </div>
     </header>
 
@@ -28,7 +32,7 @@
         <div class="dashboard-container">
 
             {% for message in messages %}
-                <p class="ap-message">{{ message }}</p>
+                <p class="ap-message ap-message-{{ message.tags }}">{{ message }}</p>
             {% endfor %}
 
             <section class="panel">
@@ -84,6 +88,9 @@
                         </details>
                     {% endif %}
 
+                    {% if row.application.status == "Withdrawn" %}
+                    <p class="ap-meta">The student withdrew this application.</p>
+                    {% else %}
                     <div class="ap-actions">
                         <form method="post" action="{% url 'update_application_status' row.application.pk %}">
                             {% csrf_token %}
@@ -103,6 +110,7 @@
                         </form>
                         {% endif %}
                     </div>
+                    {% endif %}
                 </article>
                 {% empty %}
                     <p class="ap-empty">

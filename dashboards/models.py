@@ -21,6 +21,9 @@ class Internship(models.Model):
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default="Software Engineering")
     deadline = models.DateField()
     location = models.CharField(max_length=150)
+    # Street address used for commute distance / travel time (STH-57).
+    # If blank, `location` (e.g. "Beirut") is used instead.
+    workplace_address = models.CharField(max_length=255, blank=True)
     duration = models.CharField(max_length=80, blank=True)  # e.g. "3 months"
     is_open = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -31,3 +34,11 @@ class Internship(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_remote(self):
+        return self.location.strip().lower() == "remote"
+
+    @property
+    def commute_address(self):
+        return self.workplace_address.strip() or self.location.strip()

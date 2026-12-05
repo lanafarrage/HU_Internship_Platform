@@ -1,0 +1,49 @@
+{% extends "portal_base.html" %}
+{% block title %}Placements{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{% if user.role == "supervisor" %}My students{% elif user.role == "company_rep" %}Interns{% elif user.role == "student" %}My placements{% else %}Placements{% endif %}</h2>
+    <p>
+      {% if user.role == "coordinator" %}Approve or reject proposed placements and assign faculty supervisors.
+      {% elif user.role == "supervisor" %}Students whose placements you supervise.
+      {% elif user.role == "company_rep" %}Students placed on your internships. A placement is proposed when you accept an applicant.
+      {% else %}A placement is proposed when a company accepts you, then reviewed by the internship coordinator.{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="pt-tabs">
+  <a class="pt-tab {% if not status %}is-active{% endif %}" href="?">All</a>
+  {% for value, label in statuses %}
+    <a class="pt-tab {% if status == value %}is-active{% endif %}" href="?status={{ value }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<section class="pt-panel">
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead>
+        <tr>
+          <th>Student</th><th>Internship</th><th>Status</th><th>Faculty supervisor</th><th>Proposed</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in placements %}
+        <tr>
+          <td><strong>{{ p.student.display_name }}</strong></td>
+          <td>{{ p.title }}<br><span class="muted small">{{ p.company_name }}</span></td>
+          <td><span class="pill pill-{{ p.status }}">{{ p.get_status_display }}</span></td>
+          <td>{{ p.faculty_supervisor.display_name|default:"—" }}</td>
+          <td class="muted">{{ p.created_at|date:"M j, Y" }}</td>
+          <td><a class="btn btn-sm btn-secondary" href="{% url 'placements:detail' p.pk %}">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="pt-empty">No placements{% if status %} with this status{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

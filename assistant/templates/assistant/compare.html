@@ -1,0 +1,48 @@
+{% extends "portal_base.html" %}
+{% block title %}Compare internships{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'browse_internships' %}">← Back to browse</a>
+    <h2>Compare your shortlist</h2>
+    <p>Skill match and commute{% if home_address %} from “{{ home_address }}”{% endif %} for each option.{% if not home_address %} <a href="{% url 'student_profile' %}">Add your home address</a> to see commute times.{% endif %}</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <form method="post">
+    {% csrf_token %}
+    {% for id in ids %}<input type="hidden" name="ids" value="{{ id }}">{% endfor %}
+    <button class="btn" type="submit"><span class="material-symbols-outlined">auto_awesome</span>{% if ai_used %}Compare again{% else %}Compare with AI{% endif %}</button>
+  </form>
+</div>
+
+{% if ai_error %}<div class="pt-msg error">{{ ai_error }}</div>{% endif %}
+{% if recommendation %}
+  <div class="pt-callout ok" style="margin-bottom:16px"><span class="pt-ai-badge">AI</span> {{ recommendation }}</div>
+{% endif %}
+
+<div class="pt-grid" style="grid-template-columns:repeat({{ options|length }}, minmax(0, 1fr))">
+  {% for o in options %}
+  <section class="pt-panel" {% if o.listing.pk == recommendation_id %}style="border-color:#10b981;border-width:2.5px"{% endif %}>
+    {% if o.listing.pk == recommendation_id %}<span class="pill pill-approved">Recommended</span>{% endif %}
+    <h3 style="margin-top:6px">{{ o.listing.title }}</h3>
+    <p class="muted">{{ o.listing.company.company_name|default:o.listing.company.username }} · {{ o.listing.location }}{% if o.listing.duration %} · {{ o.listing.duration }}{% endif %}</p>
+    <div class="pt-rule"></div>
+    <dl class="pt-dl">
+      <dt>Skill match</dt><dd>{% if o.baseline.score is not None %}{{ o.baseline.score }}%{% else %}n/a{% endif %}</dd>
+      <dt>Commute</dt>
+      <dd>
+        {% if o.commute.has_distance %}{{ o.commute.distance_km }} km{% if o.commute.duration_label %} · {{ o.commute.duration_label }}{% endif %}{% if o.commute.status == "straight_line" %} (straight line){% endif %}
+        {% else %}<span class="muted">{{ o.commute.message }}</span>{% endif %}
+      </dd>
+      <dt>Deadline</dt><dd>{{ o.listing.deadline|date:"M j, Y" }}</dd>
+    </dl>
+    {% if o.baseline.missing %}<ul class="pt-chips">{% for s in o.baseline.missing %}<li class="pt-chip gap">✗ {{ s }}</li>{% endfor %}</ul>{% endif %}
+    {% if o.pros %}<strong>Pros</strong><ul>{% for s in o.pros %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+    {% if o.cons %}<strong>Cons</strong><ul>{% for s in o.cons %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+    {% if o.commute_note %}<p class="muted small">{{ o.commute_note }}</p>{% endif %}
+    <a class="btn btn-sm" href="{% url 'apply_internship' o.listing.pk %}">View &amp; apply</a>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

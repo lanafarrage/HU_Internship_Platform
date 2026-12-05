@@ -35,9 +35,17 @@
                     <span class="material-symbols-outlined">work</span>
                     <span>Internships</span>
                 </a>
-                <a href="#" class="nav-link">
+                <a href="{% url 'company_applications' %}" class="nav-link">
                     <span class="material-symbols-outlined">group</span>
                     <span>Applicants</span>
+                </a>
+                <a href="{% url 'placements:list' %}" class="nav-link">
+                    <span class="material-symbols-outlined">badge</span>
+                    <span>Interns</span>
+                </a>
+                <a href="{% url 'assistant:action_new' %}" class="nav-link">
+                    <span class="material-symbols-outlined">auto_awesome</span>
+                    <span>AI actions</span>
                 </a>
                 <a href="{% url 'assistant:chat' %}" class="nav-link messages-link"> 
                     <span class="nav-icon-wrap">
@@ -61,7 +69,7 @@
         <div class="dashboard-container">
             {% if messages %}
                 {% for message in messages %}
-                    <p class="muted-text">{{ internship.location }}{% if internship.duration %} • {{ internship.duration }}{% endif %} • Deadline {{ internship.deadline|date:"M d, Y" }}</p>
+                    <p class="flash-message {{ message.tags }}">{{ message }}</p>
                 {% endfor %}
             {% endif %}
 
@@ -83,9 +91,16 @@
                                         <h3>{{ internship.title }}</h3>
                                         <span class="status-pill">{% if internship.is_open %}Active{% else %}Closed{% endif %}</span>
                                     </div>
-                                    <p class="muted-text">{{ internship.location }} • Deadline {{ internship.deadline|date:"M d, Y" }}</p>
+                                    <p class="muted-text">{{ internship.location }}{% if internship.duration %} • {{ internship.duration }}{% endif %} • Deadline {{ internship.deadline|date:"M d, Y" }}</p>
+                                    <p class="muted-text">
+                                        <a class="view-all-link" href="{% url 'listing_applicants' internship.pk %}">{{ internship.applicant_total }} applicant{{ internship.applicant_total|pluralize }}{% if internship.pending_total %} ({{ internship.pending_total }} pending){% endif %}</a>
+                                        {% if internship.applicant_total %} • <a class="view-all-link" href="{% url 'assistant:rank_applicants' internship.pk %}">✨ Rank with AI</a>{% endif %}
+                                    </p>
                                 </div>
                                 <div class="internship-actions">
+                                    <a class="icon-button" href="{% url 'listing_applicants' internship.pk %}" aria-label="View applicants">
+                                        <span class="material-symbols-outlined">group</span>
+                                    </a>
                                     <a class="icon-button" href="{% url 'dashboards:internship_edit' internship.pk %}" aria-label="Edit Listing">
                                         <span class="material-symbols-outlined">edit</span>
                                     </a>
@@ -104,6 +119,39 @@
                             </article>
                             {% empty %}
                             <p class="muted-text">No internships yet. Click "Add Internship" to create one.</p>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                    <section class="panel applicants-panel" id="applications">
+                        <div class="panel-heading">
+                            <h2>Recent Applications</h2>
+                            <a class="view-all-link" href="{% url 'company_applications' %}">View all ({{ pending_count }} pending)</a>
+                        </div>
+                        <div class="section-rule rule-medium"></div>
+                        <div class="internship-list">
+                            {% for application in recent_applications %}
+                            <article class="internship-item{% if forloop.last %} internship-item-last{% endif %}">
+                                <div class="internship-info">
+                                    <div class="internship-title-row">
+                                        <h3>{{ application.student.full_name }}</h3>
+                                        <span class="status-pill status-{{ application.status }}">{{ application.status }}</span>
+                                    </div>
+                                    <p class="muted-text">{{ application.listing.title }} • Applied {{ application.applied_at|date:"M d, Y" }}</p>
+                                </div>
+                                <div class="internship-actions">
+                                    <form method="post" action="{% url 'update_application_status' application.pk %}" class="status-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{% url 'dashboards:company' %}">
+                                        <select name="status" aria-label="Status for {{ application.student.full_name }}">
+                                            {% for value in status_choices %}<option value="{{ value }}" {% if application.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+                                        </select>
+                                        <button class="primary-button small-button" type="submit">Save</button>
+                                    </form>
+                                </div>
+                            </article>
+                            {% empty %}
+                            <p class="muted-text">No applications yet. They appear here as soon as students apply.</p>
                             {% endfor %}
                         </div>
                     </section>
@@ -140,6 +188,25 @@
                                     <p class="detail-value">{{ user.email }}</p>
                                 </div>
                             </div>
+                        </div>
+                    </section>
+
+                    <section class="panel company-details-panel">
+                        <div class="panel-heading">
+                            <h2>Current Interns</h2>
+                        </div>
+                        <div class="details-list">
+                            {% for placement in interns %}
+                            <div class="detail-row">
+                                <span class="material-symbols-outlined detail-icon">badge</span>
+                                <div>
+                                    <p class="detail-label">{{ placement.title }}</p>
+                                    <p class="detail-value"><a href="{% url 'placements:detail' placement.pk %}">{{ placement.student.display_name }}</a> · <a class="view-all-link" href="{% url 'placements:evaluation_create' placement.pk %}">Evaluate</a></p>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <p class="muted-text">Accepted students appear here once the university coordinator approves the placement.</p>
+                            {% endfor %}
                         </div>
                     </section>
 

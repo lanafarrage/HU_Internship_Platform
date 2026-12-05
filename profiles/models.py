@@ -69,6 +69,9 @@ class StudentProfile(models.Model):
         max_length=100,
         blank=True
     )
+    # Where the student commutes from (STH-57), e.g. "Jounieh" or "Hamra, Beirut"
+    home_address = models.CharField(max_length=255, blank=True)
+
     # Social links
     linkedin_url = models.URLField(blank=True)
     github_url = models.URLField(blank=True)

@@ -1,0 +1,23 @@
+{% extends "portal_base.html" %}
+{% block title %}New progress report{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>New progress report</h2>
+    <p>{{ placement.title }} at {{ placement.company_name }}</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <form method="post" class="pt-form">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <div class="btn-row">
+      <button class="btn" type="submit">Submit report</button>
+      <a class="btn btn-ghost" href="{% url 'placements:detail' placement.pk %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

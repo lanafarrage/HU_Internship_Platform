@@ -1,0 +1,54 @@
+{% extends "portal_base.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{{ report.title }}</h2>
+    <p>{{ report.student.display_name }} · {{ report.placement.title }} at {{ report.placement.company_name }}</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill pill-{{ report.status }}">{{ report.get_status_display }}</span>
+</div>
+
+<div class="pt-grid pt-grid-2">
+  <section class="pt-panel">
+    <h3>Report</h3>
+    <div class="pt-rule"></div>
+    <dl class="pt-dl">
+      <dt>Submitted</dt><dd>{{ report.submitted_at|date:"M j, Y H:i" }}</dd>
+      {% if report.period_start or report.period_end %}
+        <dt>Period</dt><dd>{{ report.period_start|date:"M j"|default:"?" }} – {{ report.period_end|date:"M j, Y"|default:"?" }}</dd>
+      {% endif %}
+      {% if report.hours_worked is not None %}<dt>Hours worked</dt><dd>{{ report.hours_worked }}</dd>{% endif %}
+      <dt>Work completed</dt><dd class="pt-text">{{ report.tasks_completed }}</dd>
+      {% if report.challenges %}<dt>Challenges</dt><dd class="pt-text">{{ report.challenges }}</dd>{% endif %}
+      {% if report.next_steps %}<dt>Next steps</dt><dd class="pt-text">{{ report.next_steps }}</dd>{% endif %}
+    </dl>
+    <p style="margin-top:16px"><a class="btn btn-ghost btn-sm" href="{% url 'placements:detail' report.placement.pk %}">← Back to placement</a></p>
+  </section>
+
+  <aside class="pt-col">
+    <section class="pt-panel">
+      <h3>Supervisor feedback</h3>
+      <div class="pt-rule"></div>
+      {% if report.feedback %}
+        <div class="pt-callout {% if report.status == 'needs_revision' %}warn{% else %}ok{% endif %}">
+          <p class="pt-text" style="margin:0">{{ report.feedback }}</p>
+        </div>
+        <p class="muted small">By {{ report.feedback_by.display_name|default:"faculty supervisor" }} on {{ report.feedback_at|date:"M j, Y" }}</p>
+      {% else %}
+        <p class="pt-empty">No feedback yet.</p>
+      {% endif %}
+
+      {% if feedback_form %}
+        <form method="post" action="{% url 'placements:report_feedback' report.pk %}" class="pt-form" style="margin-top:16px">
+          {% csrf_token %}
+          {% include "includes/form_fields.html" with form=feedback_form %}
+          <button class="btn" type="submit">{% if report.feedback %}Update feedback{% else %}Save feedback{% endif %}</button>
+        </form>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

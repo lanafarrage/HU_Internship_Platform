@@ -1,13 +1,18 @@
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from .recommender import parse_skills, profile_text, recommend, skill_match
 
+from accounts.models import Roles
 from accounts.permissions import role_required
 from dashboards.models import Internship
 from profiles.models import Skill, StudentProfile, StudentSkill
+from . import services
+from .commute import estimate_commute
 from .forms import StudentProfileForm
 from .models import InternshipApplication
 
@@ -78,7 +83,21 @@ def apply_internship(request, pk):
             messages.success(request, "Application submitted successfully!")
         return redirect('browse_internships')
 
-    return render(request, 'internships/apply.html', {'listing': listing})
+    return render(request, 'internships/apply.html', apply_page_context(request, listing, student))
+
+
+def apply_page_context(request, listing, student, **extra):
+    """Shared by the apply page and the AI draft view (which re-renders it)."""
+    # The student can try another starting point (?from=...) without editing their profile.
+    origin = request.GET.get('from', '').strip()[:255] or student.home_address
+    context = {
+        'listing': listing,
+        'commute': estimate_commute(origin, listing),
+        'commute_origin': origin,
+        'profile_address': student.home_address,
+    }
+    context.update(extra)
+    return context
 
 
 @role_required("student")
@@ -103,13 +122,43 @@ def recommended_internships(request):
 
 @role_required("student")
 def my_applications(request):
-    student = get_student_profile(request)
+    show_archived = request.GET.get('archived') == '1'
     applications = (
-        InternshipApplication.objects.filter(student=student)
-        .select_related('listing', 'listing__company')
+        services.applications_for_student(request.user, include_archived=show_archived)
+        .select_related('placement')
         .order_by('-applied_at')
     )
-    return render(request, 'internships/my_applications.html', {'applications': applications})
+    if show_archived:
+        applications = applications.filter(archived_by_student=True)
+    return render(request, 'internships/my_applications.html', {
+        'applications': applications,
+        'show_archived': show_archived,
+        'archivable': services.ARCHIVABLE_STATUSES,
+    })
+
+
+@role_required(Roles.STUDENT)
+@require_POST
+def withdraw_application(request, pk):
+    try:
+        application = services.withdraw_application(request.user, pk)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    else:
+        messages.success(request, f"You withdrew your application to {application.listing.title}.")
+    return redirect('my_applications')
+
+
+@role_required(Roles.STUDENT)
+@require_POST
+def archive_application(request, pk):
+    try:
+        application = services.archive_application(request.user, pk)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    else:
+        messages.success(request, f"Archived your application to {application.listing.title}.")
+    return redirect('my_applications')
 
 
 @role_required("student")
@@ -161,28 +210,18 @@ def student_profile(request):
         'skills': skills,
     })
 
-STATUS_FILTERS = ("Pending", "Accepted", "Rejected")
+STATUS_FILTERS = ("Pending", "Accepted", "Rejected", "Withdrawn")
 
 
-@role_required("company_rep")
-def listing_applicants(request, pk):
-    # company=request.user: a company can only open its own listings
-    listing = get_object_or_404(Internship, pk=pk, company=request.user)
+def score_applicants(listing, applications):
+    """Rank applications by how many of the listing's required skills they have
+    (plain skill matching, no AI)."""
     required = parse_skills(listing.required_skills)
-
-    applications = (
-        InternshipApplication.objects.filter(listing=listing)
-        .select_related('student')
-        .prefetch_related('student__student_skills__skill')
-    )
-
     rows = []
-    counts = {s: 0 for s in STATUS_FILTERS}
     for application in applications:
         skills = [ss.skill.name for ss in application.student.student_skills.all()]
         matched, missing = skill_match(skills, required)
         score = round(100 * len(matched) / len(required)) if required else None
-        counts[application.status] = counts.get(application.status, 0) + 1
         rows.append({
             'application': application,
             'name': application.student.full_name,
@@ -190,19 +229,33 @@ def listing_applicants(request, pk):
             'matched': matched,
             'missing': missing,
         })
-
     # Highest score first; "no score" last; ties go to whoever applied first
     rows.sort(key=lambda r: (
         r['score'] is None,
         -(r['score'] or 0),
         r['application'].applied_at,
     ))
+    return required, rows
+
+
+@role_required(Roles.COMPANY_REP)
+def listing_applicants(request, pk):
+    # company=request.user: a company can only open its own listings
+    listing = get_object_or_404(Internship, pk=pk, company=request.user)
+    applications = (
+        InternshipApplication.objects.filter(listing=listing)
+        .select_related('student')
+        .prefetch_related('student__student_skills__skill')
+    )
+    required, rows = score_applicants(listing, applications)
+
+    counts = {s: 0 for s in STATUS_FILTERS}
+    for row in rows:
+        counts[row['application'].status] = counts.get(row['application'].status, 0) + 1
 
     status = request.GET.get('status', '')
     if status in STATUS_FILTERS:
         rows = [r for r in rows if r['application'].status == status]
-
-        filters = [{'name': s, 'count': counts[s]} for s in STATUS_FILTERS]
 
     return render(request, 'internships/applicants.html', {
         'page_title': f"Applicants: {listing.title}",
@@ -210,20 +263,52 @@ def listing_applicants(request, pk):
         'rows': rows,
         'required': required,
         'status': status,
-        'filters': filters,
+        'filters': [{'name': s, 'count': counts[s]} for s in STATUS_FILTERS],
         'total': sum(counts.values()),
     })
 
 
-@role_required("company_rep")
+@role_required(Roles.COMPANY_REP)
+def company_applications(request):
+    """Every application to this company's internships, across all its listings (STH-45)."""
+    applications = services.applications_for_company(request.user).order_by('-applied_at')
+    listings = Internship.objects.filter(company=request.user).order_by('title')
+
+    status = request.GET.get('status', '')
+    if status in STATUS_FILTERS:
+        applications = applications.filter(status=status)
+    listing_id = request.GET.get('listing', '')
+    if listing_id.isdigit():
+        applications = applications.filter(listing_id=int(listing_id))
+
+    return render(request, 'internships/company_applications.html', {
+        'applications': applications,
+        'listings': listings,
+        'status': status,
+        'listing_id': int(listing_id) if listing_id.isdigit() else None,
+        'statuses': STATUS_FILTERS,
+        'company_statuses': InternshipApplication.COMPANY_STATUSES,
+    })
+
+
+@role_required(Roles.COMPANY_REP)
 @require_POST
 def update_application_status(request, pk):
-    # listing__company=request.user: only the owning company can change a status
-    application = get_object_or_404(
-        InternshipApplication, pk=pk, listing__company=request.user)
     new_status = request.POST.get('status')
-    if new_status in STATUS_FILTERS:
-        application.status = new_status
-        application.save(update_fields=['status'])
-        messages.success(request, f"Application marked as {new_status.lower()}.")
+    try:
+        # The service checks listing ownership: only the owning company can change a status.
+        application = services.change_application_status(request.user, pk, new_status)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+        application = None
+    else:
+        note = " A placement was proposed to the internship coordinator." if new_status == "Accepted" else ""
+        messages.success(
+            request, f"{application.student.full_name} marked as {new_status.lower()}.{note}")
+
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    if application is None:
+        application = get_object_or_404(InternshipApplication, pk=pk, listing__company=request.user)
     return redirect('listing_applicants', pk=application.listing_id)

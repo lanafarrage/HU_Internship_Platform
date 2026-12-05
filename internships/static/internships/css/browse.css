@@ -303,3 +303,33 @@ body::before {
     .content { padding: 0 12px 40px; }
     .card { padding: 18px; }
 }
+
+/* ---- Sprint 2: compare with AI ---- */
+.compare-bar {
+    max-width: 1000px;
+    margin: 0 auto 10px;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #475569;
+    font-size: 14px;
+}
+.compare-bar .btn-search {
+    padding: 10px 20px;
+    border: 1px solid var(--primary);
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 14px;
+}
+.compare-pick {
+    float: right;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #475569;
+    font-size: 13px;
+    cursor: pointer;
+}

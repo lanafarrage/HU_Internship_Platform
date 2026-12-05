@@ -1,0 +1,35 @@
+{% extends "portal_base.html" %}
+{% block title %}Evaluations{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{% if user.role == "student" %}My evaluations{% else %}Evaluations{% endif %}</h2>
+    <p>Formal evaluations submitted by company and faculty supervisors.</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead>
+        <tr><th>Student</th><th>Type</th><th>Evaluator</th><th>Overall</th><th>Submitted</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for e in evaluations %}
+        <tr>
+          <td><strong>{{ e.student.display_name }}</strong><br><span class="muted small">{{ e.placement.title }}</span></td>
+          <td>{{ e.get_kind_display }}</td>
+          <td>{{ e.evaluator.display_name }}<br><span class="muted small">{{ e.get_evaluator_type_display }}</span></td>
+          <td><strong>{{ e.overall_rating }}</strong>/5</td>
+          <td class="muted">{{ e.submitted_at|date:"M j, Y" }}</td>
+          <td><a class="btn btn-sm btn-secondary" href="{% url 'placements:evaluation_detail' e.pk %}">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="pt-empty">No evaluations yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

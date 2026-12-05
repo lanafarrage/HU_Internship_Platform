@@ -46,9 +46,17 @@
         <button type="submit" class="btn-search">Search</button>
     </form>
 
+    <form id="compare-form" method="get" action="{% url 'assistant:student_compare' %}" class="compare-bar">
+        <span>Tick 2–4 internships to compare them (skills, commute and trade-offs) with AI.</span>
+        <button type="submit" class="btn-search">✨ Compare selected</button>
+    </form>
+
     <div class="content">
        {% for listing in listings %}
     <div class="card">
+        <label class="compare-pick">
+            <input type="checkbox" name="ids" value="{{ listing.pk }}" form="compare-form"> Compare
+        </label>
         <h3>{{ listing.title }}</h3>
         <div class="meta-info">
             {% if listing.category == 'Software Engineering' %}

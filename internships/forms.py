@@ -8,13 +8,16 @@ ALLOWED_CV_EXTENSIONS = ('.pdf', '.docx')
 class StudentProfileForm(forms.ModelForm):
     class Meta:
         model = StudentProfile
-        fields = ('full_name', 'about_me', 'experience', 'education', 'cv')
+        fields = ('full_name', 'home_address', 'about_me', 'experience', 'education', 'cv')
         widgets = {
             'about_me': forms.Textarea(attrs={'rows': 4}),
             'experience': forms.Textarea(attrs={'rows': 4}),
             'education': forms.Textarea(attrs={'rows': 3}),
         }
-        help_texts = {'cv': 'Accepted: PDF or DOCX, up to 5 MB.'}
+        help_texts = {
+            'cv': 'Accepted: PDF or DOCX, up to 5 MB.',
+            'home_address': 'Used to estimate your commute to each internship, e.g. "Hamra, Beirut".',
+        }
 
     def clean_cv(self):
         cv = self.cleaned_data.get('cv')

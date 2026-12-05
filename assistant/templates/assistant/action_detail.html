@@ -1,0 +1,59 @@
+{% extends "portal_base.html" %}
+{% block title %}Confirm AI action{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'assistant:action_new' %}">← AI actions</a>
+    <h2>{{ action.get_kind_display }}</h2>
+    <p>You asked: “{{ action.instruction }}”</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill pill-{{ action.status }}">{% if expired %}Expired{% else %}{{ action.get_status_display }}{% endif %}</span>
+</div>
+
+<section class="pt-panel">
+  {% if action.explanation %}
+    <div class="pt-callout" style="margin-bottom:16px"><span class="pt-ai-badge">AI</span> {{ action.explanation }}</div>
+  {% endif %}
+
+  {% if action.status == "proposed" and not expired %}
+    <h3>{% if rows %}These {{ rows|length }} record{{ rows|pluralize }} will change{% else %}Nothing left to change{% endif %}</h3>
+    <div class="pt-rule"></div>
+    <ul class="pt-list">
+      {% for row in rows %}
+      <li class="pt-row">
+        <div class="pt-row-main"><strong>{{ row.title }}</strong><span class="muted">{{ row.detail }}</span></div>
+        <span class="pill pill-{{ row.status }}">{{ row.status }}</span>
+        <span class="muted">→</span>
+        <span class="pill {% if action.kind == 'reject_applicants' %}pill-Rejected{% endif %}">
+          {% if action.kind == "reject_applicants" %}Rejected{% elif action.kind == "close_listing" %}Closed{% elif action.kind == "withdraw_applications" %}Withdrawn{% else %}Archived{% endif %}
+        </span>
+      </li>
+      {% empty %}
+      <li class="pt-empty">These records changed since the proposal, so there's nothing left to do.</li>
+      {% endfor %}
+    </ul>
+    {% if action.kind == "reject_applicants" %}<p class="muted small">Rejected applications are kept, and the students will see the new status.</p>{% endif %}
+    <div class="btn-row" style="margin-top:16px">
+      {% if rows %}
+      <form method="post" action="{% url 'assistant:action_confirm' action.pk %}">
+        {% csrf_token %}
+        <button class="btn {% if action.kind == 'reject_applicants' or action.kind == 'withdraw_applications' %}btn-danger{% endif %}" type="submit">Confirm</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'assistant:action_cancel' action.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-secondary" type="submit">Cancel</button>
+      </form>
+    </div>
+    <p class="muted small" style="margin-top:12px">This proposal expires 15 minutes after it was made.</p>
+  {% elif expired %}
+    <p>This proposal expired before it was confirmed, so nothing was changed. <a href="{% url 'assistant:action_new' %}">Ask again</a>.</p>
+  {% else %}
+    <p>{% if action.result %}{{ action.result }}{% else %}Nothing was changed.{% endif %}</p>
+    <p class="muted small">{{ action.get_status_display }}{% if action.decided_at %} on {{ action.decided_at|date:"M j, Y H:i" }}{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

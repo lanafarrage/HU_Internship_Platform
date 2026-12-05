@@ -1,0 +1,89 @@
+{% extends "portal_base.html" %}
+{% block title %}Coordinator dashboard{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Welcome, {{ user.first_name|default:user.username }}</h2>
+    <p>Review proposed placements, approve them and assign faculty supervisors.</p>
+  </div>
+</div>
+
+<div class="pt-stats">
+  <a class="pt-stat" href="{% url 'placements:list' %}?status=proposed"><strong>{{ counts.proposed }}</strong><span>Awaiting review</span></a>
+  <a class="pt-stat" href="{% url 'placements:list' %}?status=approved"><strong>{{ counts.approved }}</strong><span>Active placements</span></a>
+  <a class="pt-stat" href="{% url 'placements:list' %}?status=rejected"><strong>{{ counts.rejected }}</strong><span>Rejected</span></a>
+  <a class="pt-stat" href="{% url 'placements:report_list' %}"><strong>{{ reports_waiting }}</strong><span>Reports not yet reviewed</span></a>
+</div>
+
+<div class="pt-grid pt-grid-2">
+  <div class="pt-col">
+    <section class="pt-panel">
+      <div class="pt-panel-head">
+        <h3>Placements awaiting your decision</h3>
+        <a class="btn btn-ghost btn-sm" href="{% url 'placements:list' %}?status=proposed">See all</a>
+      </div>
+      <div class="pt-rule"></div>
+      <ul class="pt-list">
+        {% for p in proposed %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <strong>{{ p.student.display_name }}</strong>
+            <span class="muted">{{ p.title }} · {{ p.company_name }} · proposed {{ p.created_at|date:"M j" }}</span>
+          </div>
+          <a class="btn btn-sm" href="{% url 'placements:detail' p.pk %}">Review</a>
+        </li>
+        {% empty %}
+        <li class="pt-empty">No placements are waiting for review.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="pt-panel">
+      <div class="pt-panel-head"><h3>Approved, but no faculty supervisor yet</h3></div>
+      <div class="pt-rule"></div>
+      <ul class="pt-list">
+        {% for p in unassigned %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <strong>{{ p.student.display_name }}</strong>
+            <span class="muted">{{ p.title }} · {{ p.company_name }}</span>
+          </div>
+          <a class="btn btn-sm btn-secondary" href="{% url 'placements:detail' p.pk %}#assign">Assign supervisor</a>
+        </li>
+        {% empty %}
+        <li class="pt-empty">Every approved placement has a supervisor.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="pt-col">
+    <section class="pt-panel">
+      <h3>Recent decisions</h3>
+      <div class="pt-rule"></div>
+      <ul class="pt-list">
+        {% for p in recent_decisions %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <a href="{% url 'placements:detail' p.pk %}"><strong>{{ p.student.display_name }}</strong></a>
+            <span class="muted">{{ p.title }} · {{ p.decided_at|date:"M j" }}</span>
+          </div>
+          <span class="pill pill-{{ p.status }}">{{ p.get_status_display }}</span>
+        </li>
+        {% empty %}
+        <li class="pt-empty">No decisions yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="pt-panel">
+      <h3>Oversight</h3>
+      <div class="pt-rule"></div>
+      <div class="btn-row">
+        <a class="btn btn-secondary btn-sm" href="{% url 'placements:report_list' %}">All progress reports</a>
+        <a class="btn btn-secondary btn-sm" href="{% url 'placements:evaluation_list' %}">All evaluations</a>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

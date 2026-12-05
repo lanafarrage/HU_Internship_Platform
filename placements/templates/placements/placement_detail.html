@@ -1,0 +1,149 @@
+{% extends "portal_base.html" %}
+{% block title %}Placement: {{ placement.student.display_name }}{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{{ placement.title }}</h2>
+    <p>{{ placement.student.display_name }} at {{ placement.company_name }}</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill pill-{{ placement.status }}">{{ placement.get_status_display }}</span>
+</div>
+
+<div class="pt-grid pt-grid-2">
+  <div class="pt-col">
+    <section class="pt-panel">
+      <h3>Placement details</h3>
+      <div class="pt-rule"></div>
+      <dl class="pt-dl">
+        <dt>Student</dt><dd>{{ placement.student.display_name }} ({{ placement.student.email }})</dd>
+        <dt>Company</dt><dd>{{ placement.company_name }}</dd>
+        {% if placement.internship %}
+          <dt>Location</dt><dd>{{ placement.internship.location }}{% if placement.internship.workplace_address %} · {{ placement.internship.workplace_address }}{% endif %}</dd>
+          {% if placement.internship.duration %}<dt>Duration</dt><dd>{{ placement.internship.duration }}</dd>{% endif %}
+        {% endif %}
+        <dt>Proposed on</dt><dd>{{ placement.created_at|date:"M j, Y" }}</dd>
+        <dt>Faculty supervisor</dt><dd>{{ placement.faculty_supervisor.display_name|default:"Not assigned yet" }}</dd>
+        {% if placement.decided_at %}
+          <dt>Decision</dt>
+          <dd>{{ placement.get_status_display }} by {{ placement.decided_by.display_name|default:"coordinator" }} on {{ placement.decided_at|date:"M j, Y" }}</dd>
+        {% endif %}
+        {% if placement.decision_note %}<dt>Decision notes</dt><dd class="pt-text">{{ placement.decision_note }}</dd>{% endif %}
+      </dl>
+      {% if placement.internship and is_coordinator %}
+        <details style="margin-top:14px">
+          <summary class="muted">Internship description</summary>
+          <p class="pt-text">{{ placement.internship.description }}</p>
+          <p><strong>Required skills:</strong> {{ placement.internship.required_skills }}</p>
+        </details>
+      {% endif %}
+    </section>
+
+    {% if reports is not None %}
+    <section class="pt-panel">
+      <div class="pt-panel-head">
+        <h3>Progress reports</h3>
+        {% if can_report %}<a class="btn btn-sm" href="{% url 'placements:report_create' placement.pk %}">+ Submit report</a>{% endif %}
+      </div>
+      <div class="pt-rule"></div>
+      <ul class="pt-list">
+        {% for r in reports %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <a href="{% url 'placements:report_detail' r.pk %}"><strong>{{ r.title }}</strong></a>
+            <span class="muted">Submitted {{ r.submitted_at|date:"M j, Y" }}{% if r.feedback %} · has feedback{% endif %}</span>
+          </div>
+          <span class="pill pill-{{ r.status }}">{{ r.get_status_display }}</span>
+        </li>
+        {% empty %}
+        <li class="pt-empty">No progress reports yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="pt-panel">
+      <div class="pt-panel-head">
+        <h3>Evaluations</h3>
+        {% if can_evaluate %}<a class="btn btn-sm" href="{% url 'placements:evaluation_create' placement.pk %}">+ Submit evaluation</a>{% endif %}
+      </div>
+      <div class="pt-rule"></div>
+      <ul class="pt-list">
+        {% for e in evaluations %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <a href="{% url 'placements:evaluation_detail' e.pk %}"><strong>{{ e.get_kind_display }} evaluation</strong></a>
+            <span class="muted">{{ e.get_evaluator_type_display }} · {{ e.evaluator.display_name }} · {{ e.submitted_at|date:"M j, Y" }}</span>
+          </div>
+          <span class="pill">Overall {{ e.overall_rating }}/5</span>
+        </li>
+        {% empty %}
+        <li class="pt-empty">No evaluations yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="pt-col">
+    {% if is_coordinator %}
+      {% if placement.status == "proposed" %}
+      <section class="pt-panel">
+        <h3>Your decision</h3>
+        <div class="pt-rule"></div>
+        <form method="post" action="{% url 'placements:decide' placement.pk %}" class="pt-form">
+          {% csrf_token %}
+          <div class="field">
+            <label for="{{ decision_form.note.id_for_label }}">{{ decision_form.note.label }}</label>
+            {{ decision_form.note }}
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success" type="submit" name="decision" value="approved">Approve placement</button>
+            <button class="btn btn-danger" type="submit" name="decision" value="rejected">Reject</button>
+          </div>
+        </form>
+      </section>
+      {% endif %}
+
+      {% if placement.status == "approved" %}
+      <section class="pt-panel" id="assign">
+        <h3>{% if placement.faculty_supervisor %}Change faculty supervisor{% else %}Assign a faculty supervisor{% endif %}</h3>
+        <div class="pt-rule"></div>
+        <form method="post" action="{% url 'placements:assign_supervisor' placement.pk %}" class="pt-form">
+          {% csrf_token %}
+          <div class="field">{{ assign_form.supervisor }}</div>
+          <button class="btn" type="submit">Save assignment</button>
+        </form>
+        {% if not assign_form.fields.supervisor.queryset.exists %}
+          <p class="muted small">There are no faculty supervisor accounts yet. Create one in the admin site with the "Faculty Supervisor" role.</p>
+        {% endif %}
+      </section>
+      <section class="pt-panel">
+        <h3>End of internship</h3>
+        <div class="pt-rule"></div>
+        <form method="post" action="{% url 'placements:complete' placement.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-secondary" type="submit">Mark placement as completed</button>
+        </form>
+      </section>
+      {% endif %}
+    {% endif %}
+
+    {% if user.role == "student" %}
+    <section class="pt-panel">
+      <h3>What happens next</h3>
+      <div class="pt-rule"></div>
+      {% if placement.status == "proposed" %}
+        <p>The internship coordinator is reviewing this placement. You'll see the decision here.</p>
+      {% elif placement.status == "approved" %}
+        <p>Your placement is active. Submit progress reports regularly; {% if placement.faculty_supervisor %}{{ placement.faculty_supervisor.display_name }}{% else %}your faculty supervisor (once assigned){% endif %} will give feedback.</p>
+      {% elif placement.status == "rejected" %}
+        <p>The coordinator didn't approve this placement. Contact the internship coordinator if you have questions.</p>
+      {% else %}
+        <p>This placement is complete.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
