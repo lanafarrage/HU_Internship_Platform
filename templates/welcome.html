@@ -16,6 +16,7 @@
     <!-- External CSS -->
     <!-- Change this line in your index.html -->
     <link rel="stylesheet" href="{% static 'css/welcome.css' %}">
+    <script src="{% static 'js/session-guard.js' %}"></script>
 </head>
 
 <body>
@@ -63,8 +64,12 @@
             <a href="#">Collaboration</a>
             <a href="#">Contact us</a>
             <a href="#">FAQ's</a>
+            {% if user.is_authenticated %}
+            <a class="create-account-btn" href="{% url 'accounts:site_home' %}">My dashboard</a>
+            {% else %}
             <a href="{% url 'accounts:login' %}">Sign in</a>
             <a class="create-account-btn" href="{% url 'accounts:register' %}">Create free account</a>
+            {% endif %}
         </nav>
 
     </header>
@@ -98,8 +103,12 @@
 
                 <!-- CTA Buttons -->
                 <div class="hero-buttons">
-                    <button class="primary-btn">Get Started</button>
-                    <button class="secondary-btn">Sign up!</button>
+                    {% if user.is_authenticated %}
+                    <a class="primary-btn" href="{% url 'accounts:site_home' %}">Go to my dashboard</a>
+                    {% else %}
+                    <a class="primary-btn" href="{% url 'accounts:login' %}">Get Started</a>
+                    <a class="secondary-btn" href="{% url 'accounts:register' %}">Sign up!</a>
+                    {% endif %}
                 </div>
 
                 <!-- Attribute Pills -->

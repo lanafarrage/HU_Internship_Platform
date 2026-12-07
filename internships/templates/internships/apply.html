@@ -35,11 +35,31 @@
       <div class="pt-rule"></div>
       {% if ai_error %}<div class="pt-msg error">{{ ai_error }}</div>{% endif %}
       {% if draft %}<div class="pt-callout" style="margin-bottom:12px"><span class="pt-ai-badge">AI draft</span> Read and edit it before submitting: it's based only on your profile.</div>{% endif %}
-      <form method="post" action="{% url 'apply_internship' listing.pk %}" class="pt-form">
+      <form method="post" action="{% url 'apply_internship' listing.pk %}" class="pt-form" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="field">
           <label for="cover_letter">Cover letter / notes</label>
-          <textarea id="cover_letter" name="cover_letter" rows="9" placeholder="Write a short cover letter or why you are a great fit...">{{ draft|default:"" }}</textarea>
+          <textarea id="cover_letter" name="cover_letter" rows="9" placeholder="Write a short cover letter or why you are a great fit...">{% firstof cover_letter draft "" %}</textarea>
+        </div>
+
+        <div class="field">
+          <label>CV sent with this application</label>
+          {% if profile_cv_name %}
+            <div class="pt-callout ok">
+              <strong>{{ profile_cv_name }}</strong> from <a href="{% url 'student_profile' %}">your profile</a> is attached automatically.
+              The company receives it with your application.
+            </div>
+            <details style="margin-top:8px">
+              <summary class="small muted" style="cursor:pointer">Use a different CV for this application</summary>
+              <input type="file" name="cv" id="cv" accept=".pdf,.docx" style="margin-top:8px">
+              <div class="help">PDF or DOCX, up to 5 MB. Your profile CV stays the same.</div>
+            </details>
+          {% else %}
+            <div class="pt-callout warn">You don't have a CV on your profile yet. Upload one: it is sent to the company and saved to your profile for next time.</div>
+            <input type="file" name="cv" id="cv" accept=".pdf,.docx" required style="margin-top:8px">
+            <div class="help">PDF or DOCX, up to 5 MB.</div>
+          {% endif %}
+          {% for e in cv_form.cv.errors %}<div class="error">{{ e }}</div>{% endfor %}
         </div>
         <button type="submit" class="btn">Submit application</button>
       </form>
@@ -47,6 +67,17 @@
   </div>
 
   <aside class="pt-col">
+    <section class="pt-panel">
+      <h3>About {{ listing.company.company_name|default:"the company" }}</h3>
+      <div class="pt-rule"></div>
+      {% if company_profile.overview %}<p class="pt-text">{{ company_profile.overview }}</p>{% endif %}
+      <dl class="pt-dl">
+        {% if company_profile.location %}<dt>Location</dt><dd>{{ company_profile.location }}</dd>{% endif %}
+        {% if company_profile.working_hours %}<dt>Working hours</dt><dd>{{ company_profile.working_hours }}</dd>{% endif %}
+        <dt>Contact</dt><dd>{{ listing.company.email }}</dd>
+      </dl>
+    </section>
+
     <section class="pt-panel">
       <h3>Commute</h3>
       <div class="pt-rule"></div>

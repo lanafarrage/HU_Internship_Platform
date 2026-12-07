@@ -267,7 +267,7 @@ TOOLS = {
         "roles": ["student"],
         "description": (
             "List the logged-in student's own applications with their status "
-            "(Pending, Accepted or Rejected). Use for 'did I apply to...' or "
+            "(Pending, Interview, Accepted, Rejected or Withdrawn). Use for 'did I apply to...' or "
             "'what is the status of my applications'."
         ),
         "parameters": {"type": "object", "properties": {}},

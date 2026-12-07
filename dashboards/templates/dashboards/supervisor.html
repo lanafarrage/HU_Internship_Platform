@@ -4,7 +4,7 @@
 {% block content %}
 <div class="pt-page-head">
   <div>
-    <h2>Welcome, {{ user.first_name|default:user.username }}</h2>
+    <h2>Welcome back, {{ user.display_name }}</h2>
     <p>Follow your assigned interns, give feedback on their reports and submit evaluations.</p>
   </div>
 </div>

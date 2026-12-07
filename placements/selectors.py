@@ -8,7 +8,7 @@ from django.db.models import Count, Q
 from accounts.models import Roles, User
 from documents.models import Placement
 
-from .models import Evaluation, ProgressReport
+from .models import Evaluation, InternEvaluationReport, ProgressReport
 
 
 def placements_visible_to(user):
@@ -51,6 +51,22 @@ def evaluations_visible_to(user):
         return qs.filter(evaluator=user)
     if user.role == Roles.STUDENT:
         return qs.filter(student=user)
+    return qs.none()
+
+
+def intern_reports_visible_to(user):
+    """HU "Evaluation of Intern" forms. Company: the ones they wrote. Student: about
+    them. Faculty supervisor: for placements they supervise. Coordinator: all."""
+    qs = InternEvaluationReport.objects.select_related(
+        "application", "application__listing", "placement", "student", "company")
+    if user.is_superuser or user.role == Roles.COORDINATOR:
+        return qs
+    if user.role == Roles.COMPANY_REP:
+        return qs.filter(company=user)
+    if user.role == Roles.STUDENT:
+        return qs.filter(student=user)
+    if user.role == Roles.SUPERVISOR:
+        return qs.filter(placement__faculty_supervisor=user)
     return qs.none()
 
 

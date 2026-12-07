@@ -204,8 +204,9 @@ class EvaluationTests(PlacementWorkflowBase):
         self.approve_and_assign()
 
     def test_company_and_faculty_submit_linked_evaluations(self):
-        self.client.force_login(self.company)
-        self.client.post(reverse("placements:evaluation_create", args=[self.placement.pk]), EVALUATION)
+        # Companies now use the university's "Evaluation of Intern" form in the UI
+        # (placements/test_intern_report.py); the rating evaluation stays available as a service.
+        services.submit_evaluation(self.company, self.placement.pk, EVALUATION)
         self.client.force_login(self.supervisor)
         self.client.post(reverse("placements:evaluation_create", args=[self.placement.pk]), EVALUATION)
 
@@ -219,6 +220,13 @@ class EvaluationTests(PlacementWorkflowBase):
         response = self.client.get(reverse("placements:evaluation_list"))
         self.assertContains(response, "Company supervisor")
         self.assertContains(response, "Faculty supervisor")
+
+    def test_company_is_sent_to_the_university_evaluation_form(self):
+        self.client.force_login(self.company)
+        response = self.client.get(reverse("placements:evaluation_create", args=[self.placement.pk]))
+        self.assertRedirects(response, reverse(
+            "placements:intern_report_create", args=[self.placement.application_id]),
+            fetch_redirect_response=False)
 
     def test_unrelated_users_cannot_evaluate(self):
         for user in (self.other_company, self.other_supervisor):

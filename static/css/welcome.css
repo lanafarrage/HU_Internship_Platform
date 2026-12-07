@@ -347,6 +347,12 @@ img {
     transition: all 0.2s ease;
 }
 
+a.primary-btn,
+a.secondary-btn {
+    display: inline-block;
+    text-decoration: none;
+}
+
 .primary-btn {
     background-color: var(--brand-blue);
     border: 1px solid var(--brand-blue);

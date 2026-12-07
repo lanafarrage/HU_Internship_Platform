@@ -14,7 +14,7 @@ User = get_user_model()
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class ProfileTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user("lana", password="pass12345")
+        self.user = User.objects.create_user("lana", "lana@example.test", password="pass12345")
         self.client.force_authenticate(self.user)
 
     def test_create_and_edit_profile(self):
@@ -58,7 +58,7 @@ class ProfileTests(APITestCase):
         self.assertEqual(r.data["student_skills"], [])
 
     def test_cannot_touch_another_students_skill(self):
-        other = User.objects.create_user("sara", password="pass12345")
+        other = User.objects.create_user("sara", "sara@example.test", password="pass12345")
         other_profile = StudentProfile.objects.create(user=other, full_name="Sara")
         skill = Skill.objects.create(name="SQL")
         ss = StudentSkill.objects.create(profile=other_profile, skill=skill)

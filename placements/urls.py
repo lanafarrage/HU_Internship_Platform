@@ -19,4 +19,9 @@ urlpatterns = [
     path("evaluations/", views.evaluation_list, name="evaluation_list"),
     path("<int:placement_pk>/evaluations/new/", views.evaluation_create, name="evaluation_create"),
     path("evaluations/<int:pk>/", views.evaluation_detail, name="evaluation_detail"),
+
+    # Company: the university's "Evaluation of Intern" form, one per accepted applicant
+    path("intern-evaluations/new/<int:application_pk>/", views.intern_report_create,
+         name="intern_report_create"),
+    path("intern-evaluations/<int:pk>/", views.intern_report_detail, name="intern_report_detail"),
 ]

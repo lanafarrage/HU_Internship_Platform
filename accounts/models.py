@@ -44,4 +44,19 @@ class User(AbstractUser):
 
     @property
     def display_name(self):
-        return self.get_full_name() or self.username
+        """The person's name, never their ID when a name is known anywhere:
+        account name -> student profile name -> company name -> username."""
+        full_name = self.get_full_name().strip()
+        if full_name:
+            return full_name
+        if self.role == Roles.STUDENT:
+            profile = getattr(self, "profile", None) if self.pk else None
+            if profile and profile.full_name and profile.full_name != self.username:
+                return profile.full_name
+        if self.role == Roles.COMPANY_REP and self.company_name:
+            return self.company_name
+        return self.username
+
+    @property
+    def initial(self):
+        return self.display_name[:1].upper()

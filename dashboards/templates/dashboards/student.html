@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="{% static 'dashboards/css/student.css' %}">
+  <script src="{% static 'js/session-guard.js' %}"></script>
 </head>
 
 <body class="st-body">
@@ -82,9 +83,9 @@
     <!-- ===== Welcome bar ===== -->
     <div class="st-container st-welcome-wrap">
       <div class="st-welcome">
-        <div class="st-avatar">{{ user.first_name|default:user.username|slice:":1" }}</div>
+        <div class="st-avatar">{{ user.initial }}</div>
         <div class="st-welcome-text">
-          <h2>Welcome back, {{ user.first_name|default:user.username }}!</h2>
+          <h2>Welcome back, {{ user.display_name }}!</h2>
           <p>Haigazian University · Internship placement</p>
         </div>
       </div>
@@ -206,7 +207,7 @@
             </div>
             <div>
               <h4>Application status</h4>
-              <p>{{ application_counts.Pending }} pending · {{ application_counts.Accepted }} accepted · {{ application_counts.Rejected }} rejected</p>
+              <p>{{ application_counts.Pending }} pending · {% if application_counts.Interview %}{{ application_counts.Interview }} interview{{ application_counts.Interview|pluralize }} · {% endif %}{{ application_counts.Accepted }} accepted · {{ application_counts.Rejected }} rejected</p>
             </div>
           </a>
         </div>

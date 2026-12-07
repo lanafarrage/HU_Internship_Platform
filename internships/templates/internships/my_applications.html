@@ -5,7 +5,7 @@
 <div class="pt-page-head">
   <div>
     <h2>{% if show_archived %}Archived applications{% else %}My applications{% endif %}</h2>
-    <p>Statuses update as soon as the company reviews your application.</p>
+    <p>Statuses update as soon as the company reviews your application. Interview invitations appear here.</p>
   </div>
   <div class="pt-spacer"></div>
   <div class="btn-row">
@@ -29,6 +29,20 @@
           {{ a.listing.company.company_name|default:a.listing.company.username }} · {{ a.listing.location }} · Applied {{ a.applied_at|date:"M j, Y" }}
           {% if a.status_updated_at %} · Updated {{ a.status_updated_at|date:"M j" }}{% endif %}
         </span>
+        {% if a.status == "Interview" and a.interview_at %}
+          <div class="ap-interview">
+            <span class="material-symbols-outlined">event</span>
+            <div>
+              <strong>Interview invitation: {{ a.interview_at|date:"l j F Y, H:i" }}</strong>
+              {{ a.get_interview_mode_display }}{% if a.interview_location %} ·
+                {% if a.interview_location|slice:":4" == "http" %}<a href="{{ a.interview_location }}" target="_blank" rel="noopener noreferrer">{{ a.interview_location }}</a>{% else %}{{ a.interview_location }}{% endif %}
+              {% endif %}
+              {% if a.interview_notes %}<div class="muted">{{ a.interview_notes }}</div>{% endif %}
+              <div class="muted">Can't make it? Contact {{ a.listing.company.email }}.</div>
+            </div>
+          </div>
+        {% endif %}
+        {% if a.cv %}<a class="ap-cv" href="{% url 'application_cv' a.pk %}" target="_blank" rel="noopener"><span class="material-symbols-outlined">description</span>CV sent with this application</a>{% endif %}
         {% if a.placement %}
           <span class="small pt-sub">Placement: <a href="{% url 'placements:detail' a.placement.pk %}"><span class="pill pill-{{ a.placement.status }}">{{ a.placement.get_status_display }}</span></a></span>
         {% endif %}
@@ -36,7 +50,7 @@
       <span class="pill pill-{{ a.status }}">{{ a.status }}</span>
       {% if not show_archived %}
       <div class="btn-row">
-        {% if a.status == "Pending" %}
+        {% if a.status in withdrawable %}
           <form method="post" action="{% url 'withdraw_application' a.pk %}" onsubmit="return confirm('Withdraw your application to {{ a.listing.title|escapejs }}? The company will no longer review it.');">
             {% csrf_token %}
             <button class="btn btn-sm btn-danger" type="submit">Withdraw</button>

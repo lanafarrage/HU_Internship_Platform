@@ -78,9 +78,19 @@
           </div>
           <span class="pill">Overall {{ e.overall_rating }}/5</span>
         </li>
-        {% empty %}
-        <li class="pt-empty">No evaluations yet.</li>
         {% endfor %}
+        {% for r in intern_reports %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <a href="{% url 'placements:intern_report_detail' r.pk %}"><strong>Evaluation of Intern form</strong></a>
+            <span class="muted">Company supervisor · {{ r.supervisor_name }} · {{ r.submitted_at|date:"M j, Y" }}</span>
+          </div>
+          <span class="pill">{{ r.average_label }}</span>
+        </li>
+        {% endfor %}
+        {% if not evaluations and not intern_reports %}
+        <li class="pt-empty">No evaluations yet.</li>
+        {% endif %}
       </ul>
     </section>
   </div>

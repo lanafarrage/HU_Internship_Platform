@@ -1,0 +1,66 @@
+{% extends "portal_base.html" %}
+{% block title %}Evaluation of {{ report.intern_name }}{% endblock %}
+
+{% block content %}
+<div class="pt-page-head no-print">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'placements:evaluation_list' %}">← Back to evaluations</a>
+    <h2>Evaluation of {{ report.intern_name }}</h2>
+    <p>{{ report.application.listing.title }} at {{ report.organization_name }} · Submitted {{ report.submitted_at|date:"M j, Y" }} · Overall: <strong>{{ report.average_label }}</strong> ({{ report.average_score }}/4)</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <button class="btn btn-secondary" type="button" onclick="window.print()"><span class="material-symbols-outlined">print</span>Print / save as PDF</button>
+</div>
+
+<section class="pt-panel ev-sheet">
+  <h2>HAIGAZIAN UNIVERSITY<br>EVALUATION OF INTERN</h2>
+  <p class="ev-sub">Completed online by the supervisor of the intern.</p>
+
+  <div class="ev-section-title">Internship organization</div>
+  <dl class="pt-dl">
+    <dt>Name of organization (and department)</dt><dd>{{ report.organization_name }}</dd>
+    <dt>Type of work done by organization</dt><dd>{{ report.organization_work_type }}</dd>
+    <dt>Supervisor of intern</dt><dd>{{ report.supervisor_name }} · {{ report.supervisor_position }}</dd>
+    <dt>Email</dt><dd>{{ report.supervisor_email }}</dd>
+    <dt>Tel. no. &amp; ext.</dt><dd>{{ report.supervisor_phone|default:"—" }}</dd>
+  </dl>
+
+  <div class="ev-section-title">Intern information</div>
+  <dl class="pt-dl">
+    <dt>Name of intern</dt><dd>{{ report.intern_name }}</dd>
+    <dt>Tasks done by intern</dt><dd class="pt-text">{{ report.tasks_done }}</dd>
+  </dl>
+
+  <div class="ev-section-title">Evaluation of intern</div>
+  <div class="pt-table-wrap">
+    <table class="ev-table">
+      <thead>
+        <tr><th scope="col"><span class="sr-only">Statement</span></th>{% for value, label in frequencies %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for title, rows in report.sections %}
+          <tr class="ev-group"><td colspan="5">{{ title }}</td></tr>
+          {% for statement, answer in rows %}
+            <tr>
+              <td>{{ statement }}</td>
+              {% for value, label in frequencies %}
+                <td class="ev-choice">{% if answer == value %}<span class="ev-tick" aria-label="{{ label }}">✓</span>{% endif %}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p style="margin-top:16px"><strong>Would you consider hiring this student intern in future?</strong> {% if report.would_hire %}Yes{% else %}No{% endif %}</p>
+
+  <div class="ev-section-title">Your comments about the intern</div>
+  <p class="pt-text">{{ report.comments|default:"No comments." }}</p>
+
+  <dl class="pt-dl" style="margin-top:18px">
+    <dt>Date</dt><dd>{{ report.signed_on|date:"F j, Y" }}</dd>
+    <dt>Signature of supervisor</dt><dd><span class="ev-signature">{{ report.signature }}</span></dd>
+  </dl>
+</section>
+{% endblock %}

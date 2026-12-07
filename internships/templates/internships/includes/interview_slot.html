@@ -1,0 +1,13 @@
+{# The interview slot under an applicant's name. Needs: a (InternshipApplication) #}
+{% if a.interview_at and a.status != "Pending" and a.status != "Withdrawn" %}
+<div class="ap-interview">
+  <span class="material-symbols-outlined">event</span>
+  <div>
+    <strong>{% if a.status == "Interview" %}Interview{% else %}Interviewed{% endif %}: {{ a.interview_at|date:"D j M Y, H:i" }}</strong>
+    {{ a.get_interview_mode_display }}{% if a.interview_location %} ·
+      {% if a.interview_location|slice:":4" == "http" %}<a href="{{ a.interview_location }}" target="_blank" rel="noopener noreferrer">{{ a.interview_location }}</a>{% else %}{{ a.interview_location }}{% endif %}
+    {% endif %}
+    {% if a.interview_notes %}<div class="muted">{{ a.interview_notes }}</div>{% endif %}
+  </div>
+</div>
+{% endif %}

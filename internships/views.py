@@ -1,28 +1,46 @@
+import mimetypes
+import os
+
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from .recommender import parse_skills, profile_text, recommend, skill_match
+from .recommender import parse_skills, profile_text, recommend
 
 from accounts.models import Roles
 from accounts.permissions import role_required
 from dashboards.models import Internship
-from profiles.models import Skill, StudentProfile, StudentSkill
+from profiles.models import CompanyProfile, Skill, StudentProfile, StudentSkill
 from . import services
 from .commute import estimate_commute
-from .forms import StudentProfileForm
+from .forms import AccountNameForm, ApplicationCVForm, InterviewForm, StudentProfileForm
 from .models import InternshipApplication
 
 
 def get_student_profile(request):
-    profile, _ = StudentProfile.objects.get_or_create(
-        user=request.user,
-        defaults={'full_name': request.user.get_full_name() or request.user.username},
-    )
+    """The student's profile; its name always follows the login account's name."""
+    user = request.user
+    account_name = user.get_full_name().strip()
+    profile, created = StudentProfile.objects.get_or_create(
+        user=user, defaults={'full_name': account_name or user.username})
+    if not created and account_name and profile.full_name != account_name:
+        profile.full_name = account_name
+        profile.save(update_fields=['full_name'])
     return profile
+
+
+def _safe_next(request, fallback_name, *args):
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect(fallback_name, *args)
 
 
 @role_required("student")
@@ -71,17 +89,33 @@ def apply_internship(request, pk):
         messages.error(request, "The deadline for this internship has passed.")
         return redirect('browse_internships')
 
+    if InternshipApplication.objects.filter(listing=listing, student=student).exists():
+        messages.warning(request, "You have already applied for this internship.")
+        return redirect('my_applications')
+
+    cv_form = ApplicationCVForm()
     if request.method == 'POST':
         cover_letter = request.POST.get('cover_letter', '').strip()
-
-        if InternshipApplication.objects.filter(listing=listing, student=student).exists():
-            messages.warning(request, "You have already applied for this internship.")
-        else:
-            InternshipApplication.objects.create(
-                listing=listing, student=student, cover_letter=cover_letter
-            )
-            messages.success(request, "Application submitted successfully!")
-        return redirect('browse_internships')
+        cv_form = ApplicationCVForm(request.POST, request.FILES)
+        if cv_form.is_valid():
+            uploaded = cv_form.cleaned_data.get('cv')
+            if not uploaded and not student.cv:
+                cv_form.add_error('cv', "Please upload your CV: it is sent to the company with your application.")
+            else:
+                with transaction.atomic():
+                    application = InternshipApplication.objects.create(
+                        listing=listing, student=student, cover_letter=cover_letter)
+                    services.attach_cv(application, uploaded_file=uploaded, profile=student)
+                if uploaded and not student.cv:
+                    # First CV: keep it on the profile too, for the next applications.
+                    uploaded.seek(0)
+                    student.cv.save(os.path.basename(uploaded.name), uploaded, save=True)
+                messages.success(
+                    request, f"Application submitted to {listing.company.company_name or 'the company'}, "
+                             "with your CV attached.")
+                return redirect('my_applications')
+        return render(request, 'internships/apply.html', apply_page_context(
+            request, listing, student, cover_letter=cover_letter, cv_form=cv_form))
 
     return render(request, 'internships/apply.html', apply_page_context(request, listing, student))
 
@@ -92,12 +126,37 @@ def apply_page_context(request, listing, student, **extra):
     origin = request.GET.get('from', '').strip()[:255] or student.home_address
     context = {
         'listing': listing,
+        'student': student,
+        'profile_cv_name': os.path.basename(student.cv.name) if student.cv else '',
+        'company_profile': CompanyProfile.objects.filter(user=listing.company).first(),
+        'cv_form': ApplicationCVForm(),
         'commute': estimate_commute(origin, listing),
         'commute_origin': origin,
         'profile_address': student.home_address,
     }
     context.update(extra)
     return context
+
+
+@login_required
+def application_cv(request, pk):
+    """Open the CV sent with an application. Only the student, the company that
+    owns the internship, the coordinator (and the assigned faculty supervisor) may."""
+    application = get_object_or_404(
+        InternshipApplication.objects.select_related('listing', 'student', 'student__user'), pk=pk)
+    if not services.can_view_application_cv(request.user, application):
+        raise PermissionDenied
+    if not application.cv:
+        raise Http404("No CV was sent with this application.")
+    try:
+        handle = application.cv.open('rb')
+    except FileNotFoundError:
+        raise Http404("The CV file is missing.")
+    extension = os.path.splitext(application.cv.name)[1].lower()
+    download_name = f"CV - {application.student.full_name}{extension}"
+    content_type = mimetypes.guess_type(application.cv.name)[0] or 'application/octet-stream'
+    return FileResponse(handle, as_attachment=extension != '.pdf',
+                        filename=download_name, content_type=content_type)
 
 
 @role_required("student")
@@ -134,6 +193,7 @@ def my_applications(request):
         'applications': applications,
         'show_archived': show_archived,
         'archivable': services.ARCHIVABLE_STATUSES,
+        'withdrawable': services.WITHDRAWABLE_STATUSES,
     })
 
 
@@ -165,11 +225,24 @@ def archive_application(request, pk):
 def student_profile(request):
     profile = get_student_profile(request)
     form = StudentProfileForm(instance=profile)
+    user = request.user
+    name_form = AccountNameForm() if not user.get_full_name().strip() else None
 
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        if action == 'save_profile':
+        if action == 'set_name' and name_form is not None:
+            # Older accounts were created without a name; let the student add it once.
+            name_form = AccountNameForm(request.POST)
+            if name_form.is_valid():
+                user.first_name = name_form.cleaned_data['first_name']
+                user.last_name = name_form.cleaned_data['last_name']
+                user.save(update_fields=['first_name', 'last_name'])
+                get_student_profile(request)   # copies the name onto the profile
+                messages.success(request, "Your name was saved.")
+                return redirect('student_profile')
+
+        elif action == 'save_profile':
             old_cv = profile.cv.name if profile.cv else None
             form = StudentProfileForm(request.POST, request.FILES, instance=profile)
             if form.is_valid():
@@ -206,11 +279,13 @@ def student_profile(request):
     skills = profile.student_skills.select_related('skill').order_by('skill__name')
     return render(request, 'internships/profile.html', {
         'form': form,
+        'name_form': name_form,
         'profile': profile,
         'skills': skills,
+        'cv_name': os.path.basename(profile.cv.name) if profile.cv else '',
     })
 
-STATUS_FILTERS = ("Pending", "Accepted", "Rejected", "Withdrawn")
+STATUS_FILTERS = ("Pending", "Interview", "Accepted", "Rejected", "Withdrawn")
 
 
 def score_applicants(listing, applications):
@@ -219,15 +294,14 @@ def score_applicants(listing, applications):
     required = parse_skills(listing.required_skills)
     rows = []
     for application in applications:
-        skills = [ss.skill.name for ss in application.student.student_skills.all()]
-        matched, missing = skill_match(skills, required)
-        score = round(100 * len(matched) / len(required)) if required else None
+        alignment = services.skill_alignment(application.student, listing)
+        application.alignment = alignment
         rows.append({
             'application': application,
             'name': application.student.full_name,
-            'score': score,
-            'matched': matched,
-            'missing': missing,
+            'score': alignment['score'],
+            'matched': alignment['matched'],
+            'missing': alignment['missing'],
         })
     # Highest score first; "no score" last; ties go to whoever applied first
     rows.sort(key=lambda r: (
@@ -238,16 +312,30 @@ def score_applicants(listing, applications):
     return required, rows
 
 
+def _interview_form_for(application):
+    initial = {}
+    if application.has_interview:
+        initial = {
+            'interview_at': timezone.localtime(application.interview_at),
+            'interview_mode': application.interview_mode,
+            'interview_location': application.interview_location,
+            'interview_notes': application.interview_notes,
+        }
+    return InterviewForm(initial=initial, prefix=f"iv{application.pk}")
+
+
 @role_required(Roles.COMPANY_REP)
 def listing_applicants(request, pk):
     # company=request.user: a company can only open its own listings
     listing = get_object_or_404(Internship, pk=pk, company=request.user)
     applications = (
         InternshipApplication.objects.filter(listing=listing)
-        .select_related('student')
+        .select_related('student', 'student__user', 'listing', 'evaluation_report')
         .prefetch_related('student__student_skills__skill')
     )
     required, rows = score_applicants(listing, applications)
+    for row in rows:
+        row['interview_form'] = _interview_form_for(row['application'])
 
     counts = {s: 0 for s in STATUS_FILTERS}
     for row in rows:
@@ -281,6 +369,10 @@ def company_applications(request):
     if listing_id.isdigit():
         applications = applications.filter(listing_id=int(listing_id))
 
+    applications = services.with_alignment(applications.select_related('evaluation_report'))
+    for application in applications:
+        application.interview_form = _interview_form_for(application)
+
     return render(request, 'internships/company_applications.html', {
         'applications': applications,
         'listings': listings,
@@ -306,9 +398,33 @@ def update_application_status(request, pk):
         messages.success(
             request, f"{application.student.full_name} marked as {new_status.lower()}.{note}")
 
-    next_url = request.POST.get('next', '')
-    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-        return redirect(next_url)
     if application is None:
         application = get_object_or_404(InternshipApplication, pk=pk, listing__company=request.user)
-    return redirect('listing_applicants', pk=application.listing_id)
+    return _safe_next(request, 'listing_applicants', application.listing_id)
+
+
+@role_required(Roles.COMPANY_REP)
+@require_POST
+def schedule_interview(request, pk):
+    """Book or move an interview slot before deciding on an applicant."""
+    application = get_object_or_404(InternshipApplication, pk=pk, listing__company=request.user)
+    form = InterviewForm(request.POST, prefix=f"iv{pk}")
+    if not form.is_valid():
+        errors = [e for field_errors in form.errors.values() for e in field_errors]
+        messages.error(request, "Interview not scheduled: " + " ".join(errors))
+    else:
+        data = form.cleaned_data
+        rescheduled = application.has_interview
+        try:
+            application = services.schedule_interview(
+                request.user, pk, data['interview_at'], data['interview_mode'],
+                data['interview_location'], data['interview_notes'])
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+        else:
+            when = timezone.localtime(application.interview_at).strftime("%a %d %b %Y, %H:%M")
+            messages.success(
+                request, f"Interview with {application.student.full_name} "
+                         f"{'moved to' if rescheduled else 'scheduled for'} {when}. "
+                         "The student can see it on their applications page.")
+    return _safe_next(request, 'listing_applicants', application.listing_id)

@@ -18,7 +18,7 @@ from documents.models import Placement
 from internships import services as application_services
 from internships.models import InternshipApplication
 from placements import services as placement_services
-from profiles.models import Skill, StudentProfile, StudentSkill
+from profiles.models import CompanyProfile, Skill, StudentProfile, StudentSkill
 
 DEMO_PASSWORD = "HUIntern-demo-2026"     # local demo data only
 
@@ -36,29 +36,42 @@ USERS = [
 ]
 
 PROFILES = {
-    "2510001": dict(home_address="Hamra, Beirut",
+    "2510001": dict(major="Computer Science", year_of_study=3,
+                    home_address="Hamra, Beirut",
                     about_me="Computer science student who loves building clean, accessible web interfaces.",
                     experience="Built the front end of a university club website with React. Freelance landing pages.",
                     education="BS Computer Science, Haigazian University (expected 2027)",
                     skills=[("JavaScript", "advanced"), ("React", "intermediate"), ("HTML", "advanced"),
                             ("CSS", "advanced"), ("Git", "intermediate")]),
-    "2510002": dict(home_address="Jounieh",
+    "2510002": dict(major="Computer Science", year_of_study=4,
+                    home_address="Jounieh",
                     about_me="Interested in data and backend systems.",
                     experience="Teaching assistant for Intro to Programming. Built a Django app for a course project.",
                     education="BS Computer Science, Haigazian University (expected 2026)",
                     skills=[("Python", "advanced"), ("Django", "intermediate"), ("SQL", "intermediate"),
                             ("Pandas", "beginner")]),
-    "2510003": dict(home_address="Achrafieh, Beirut",
+    "2510003": dict(major="Mathematics", year_of_study=3,
+                    home_address="Achrafieh, Beirut",
                     about_me="Detail-oriented student who enjoys statistics and visualisation.",
                     experience="Data entry and reporting internship at a local NGO.",
                     education="BS Mathematics with a minor in Computer Science",
                     skills=[("Python", "intermediate"), ("SQL", "advanced"), ("Excel", "advanced"),
                             ("Power BI", "intermediate")]),
-    "2510004": dict(home_address="Zahle",
+    "2510004": dict(major="Computer Science", year_of_study=2,
+                    home_address="Zahle",
                     about_me="Networking enthusiast.",
                     experience="Helped set up the lab network at school.",
                     education="BS Computer Science, Haigazian University (expected 2027)",
                     skills=[("Linux", "intermediate"), ("Networking", "intermediate"), ("JavaScript", "beginner")]),
+}
+
+COMPANY_PROFILES = {
+    "acme_hr": dict(location="Hamra Street, Beirut", working_hours="Monday to Friday, 9:00 to 17:00",
+                    overview="Acme Software builds web and mobile products for retailers across the region. "
+                             "Interns join a product squad, ship real features and get weekly mentoring."),
+    "cedar_hr": dict(location="Kaslik, Jounieh", working_hours="Monday to Friday, 8:30 to 16:30",
+                     overview="Cedar Data helps banks and NGOs turn their data into decisions: dashboards, "
+                              "forecasting and data engineering."),
 }
 
 INTERNSHIPS = [
@@ -96,11 +109,17 @@ class Command(BaseCommand):
             data = dict(data)
             skills = data.pop("skills")
             user = users[username]
-            profile, _ = StudentProfile.objects.get_or_create(
+            profile, created = StudentProfile.objects.get_or_create(
                 user=user, defaults={"full_name": user.get_full_name(), **data})
+            if not created and not profile.major:     # demo data from before majors existed
+                profile.major, profile.year_of_study = data["major"], data["year_of_study"]
+                profile.save(update_fields=["major", "year_of_study"])
             for name, level in skills:
                 skill = Skill.objects.filter(name__iexact=name).first() or Skill.objects.create(name=name)
                 StudentSkill.objects.get_or_create(profile=profile, skill=skill, defaults={"level": level})
+
+        for username, data in COMPANY_PROFILES.items():
+            CompanyProfile.objects.get_or_create(user=users[username], defaults=data)
 
         deadline = timezone.localdate() + timedelta(days=30)
         listings = {}

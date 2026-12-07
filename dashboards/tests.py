@@ -28,6 +28,7 @@ class InternshipTests(TestCase):
             "description": "Build APIs",
             "required_skills": "Python, Django",
             "deadline": (date.today() + timedelta(days=30)).isoformat(),
+            "category": "Software Engineering",
             "location": "Beirut",
             "duration": "3 months",
         }

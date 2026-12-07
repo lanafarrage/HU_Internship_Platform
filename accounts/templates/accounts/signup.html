@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{% static 'accounts/css/signup.css' %}">
+    <script src="{% static 'js/session-guard.js' %}"></script>
 </head>
 
 <body>
@@ -106,10 +107,13 @@
                         <input
                             type="text"
                             id="firstName"
-                            name="firstName"
+                            name="first_name"
                             placeholder="e.g. Lana"
                             value="{{ form.first_name.value|default:'' }}"
                             class="form-input-custom"
+                            autocomplete="given-name"
+                            maxlength="150"
+                            required
                         >
                         {{ form.first_name.errors }}
                     </div>
@@ -119,10 +123,13 @@
                         <input
                             type="text"
                             id="lastName"
-                            name="lastName"
+                            name="last_name"
                             placeholder="e.g. Bou Farrage"
                             value="{{ form.last_name.value|default:'' }}"
                             class="form-input-custom"
+                            autocomplete="family-name"
+                            maxlength="150"
+                            required
                         >
                         {{ form.last_name.errors }}
                     </div>
@@ -138,7 +145,10 @@
                         name="password1"
                         placeholder="************"
                         class="form-input-custom"
+                        autocomplete="new-password"
+                        required
                     >
+                    <small style="display:block;margin-top:4px;color:#64748b;font-size:12px">At least 10 characters; not only numbers and not a common password.</small>
                     {{ form.password1.errors }}
                 </div>
 
@@ -151,6 +161,8 @@
                         name="password2"
                         placeholder="************"
                         class="form-input-custom"
+                        autocomplete="new-password"
+                        required
                     >
                     {{ form.password2.errors }}
                 </div>

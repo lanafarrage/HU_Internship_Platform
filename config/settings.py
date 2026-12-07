@@ -24,12 +24,14 @@ load_dotenv(BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-4h0s5hw82y#my@dredpbw5=&kh8o16ex(nrhkhn13f*8qx9uwf"
+# Set DJANGO_SECRET_KEY in .env for any shared or deployed copy.
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY", "django-insecure-4h0s5hw82y#my@dredpbw5=&kh8o16ex(nrhkhn13f*8qx9uwf")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
 
 
 # Application definition
@@ -59,6 +61,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.SessionSecurityMiddleware",   # idle timeout + no-store for private pages
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -82,8 +85,24 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "accounts:home" 
+LOGIN_REDIRECT_URL = "accounts:home"
 LOGOUT_REDIRECT_URL = "accounts:login"
+
+# ---- Login & session security ----
+LOGIN_MAX_FAILED_ATTEMPTS = 5            # per username (from one address) ...
+LOGIN_MAX_FAILED_ATTEMPTS_PER_IP = 30    # ... and per address, across usernames
+LOGIN_LOCKOUT_SECONDS = 15 * 60          # how long a lockout lasts
+SESSION_IDLE_TIMEOUT = 30 * 60           # sign out after 30 minutes without activity
+SESSION_COOKIE_AGE = 8 * 60 * 60         # a session never lasts more than 8 hours
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True   # closing the browser ends the session
+SESSION_COOKIE_HTTPONLY = True           # page scripts can't read the session cookie
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = not DEBUG        # cookies only over HTTPS outside local development
+CSRF_COOKIE_SECURE = not DEBUG
+X_FRAME_OPTIONS = "DENY"                 # no clickjacking of the login form
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
@@ -104,6 +123,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -124,6 +144,14 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 
 USE_TZ = True
+
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"accounts.security": {"handlers": ["console"], "level": "INFO"}},
+}
 
 
 # Static files (CSS, JavaScript, Images)

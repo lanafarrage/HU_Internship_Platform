@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/portal.css' %}">
   {% block extra_css %}{% endblock %}
+  <script src="{% static 'js/session-guard.js' %}"></script>
 </head>
 <body>
   <header class="pt-header">
@@ -20,7 +21,7 @@
         </span></span>
         <span>
           <h1>HUIntern</h1>
-          <p>{% if user.role == "company_rep" %}{{ user.company_name|default:"Company" }} · {% endif %}{{ user.get_role_display }} portal</p>
+          <p>{% if user.is_authenticated %}{{ user.display_name }} · {% endif %}{% if user.role == "company_rep" and user.company_name and user.company_name != user.display_name %}{{ user.company_name }} · {% endif %}{{ user.get_role_display }} portal</p>
         </span>
       </a>
 
@@ -29,14 +30,17 @@
         {% with name=request.resolver_match.view_name %}
         {% if user.role == "student" %}
           <a class="pt-nav-link {% if name == 'dashboards:student' %}is-active{% endif %}" href="{% url 'dashboards:student' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-          <a class="pt-nav-link" href="{% url 'browse_internships' %}"><span class="material-symbols-outlined">work</span>Internships</a>
+          <a class="pt-nav-link {% if name == 'student_profile' %}is-active{% endif %}" href="{% url 'student_profile' %}"><span class="material-symbols-outlined">person</span>Profile</a>
+          <a class="pt-nav-link {% if name == 'browse_internships' or name == 'apply_internship' %}is-active{% endif %}" href="{% url 'browse_internships' %}"><span class="material-symbols-outlined">work</span>Internships</a>
           <a class="pt-nav-link {% if name == 'my_applications' %}is-active{% endif %}" href="{% url 'my_applications' %}"><span class="material-symbols-outlined">description</span>Applications</a>
           <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">badge</span>Placements</a>
           <a class="pt-nav-link {% if name == 'placements:report_list' %}is-active{% endif %}" href="{% url 'placements:report_list' %}"><span class="material-symbols-outlined">assignment</span>Reports</a>
         {% elif user.role == "company_rep" %}
           <a class="pt-nav-link {% if name == 'dashboards:company' %}is-active{% endif %}" href="{% url 'dashboards:company' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-          <a class="pt-nav-link {% if name == 'company_applications' %}is-active{% endif %}" href="{% url 'company_applications' %}"><span class="material-symbols-outlined">group</span>Applicants</a>
+          <a class="pt-nav-link {% if name == 'company_applications' or name == 'listing_applicants' %}is-active{% endif %}" href="{% url 'company_applications' %}"><span class="material-symbols-outlined">group</span>Applicants</a>
           <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">badge</span>Interns</a>
+          <a class="pt-nav-link {% if name == 'placements:evaluation_list' or name == 'placements:intern_report_create' or name == 'placements:intern_report_detail' %}is-active{% endif %}" href="{% url 'placements:evaluation_list' %}"><span class="material-symbols-outlined">grading</span>Evaluations</a>
+          <a class="pt-nav-link {% if name == 'dashboards:company_profile' %}is-active{% endif %}" href="{% url 'dashboards:company_profile' %}"><span class="material-symbols-outlined">apartment</span>Profile</a>
           <a class="pt-nav-link {% if name == 'assistant:action_new' %}is-active{% endif %}" href="{% url 'assistant:action_new' %}"><span class="material-symbols-outlined">auto_awesome</span>AI actions</a>
         {% elif user.role == "coordinator" %}
           <a class="pt-nav-link {% if name == 'dashboards:coordinator' %}is-active{% endif %}" href="{% url 'dashboards:coordinator' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>

@@ -59,7 +59,7 @@ def _candidate_rows(listing):
     required = parse_skills(listing.required_skills)
     applications = (
         InternshipApplication.objects
-        .filter(listing=listing, status__in=["Pending", "Accepted"])
+        .filter(listing=listing, status__in=["Pending", "Interview", "Accepted"])
         .select_related("student")
         .prefetch_related("student__student_skills__skill")
         .order_by("applied_at")

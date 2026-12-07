@@ -12,7 +12,7 @@ from accounts.models import Roles, User
 from accounts.permissions import require_role
 from documents.models import Placement
 
-from .models import Evaluation, ProgressReport
+from .models import Evaluation, InternEvaluationReport, ProgressReport
 
 Status = Placement.Status
 
@@ -183,3 +183,74 @@ def submit_evaluation(evaluator, placement_id, data):
                 evaluator_type=evaluator_type, **fields)
     except IntegrityError:          # two submissions at the same moment
         raise duplicate
+
+
+# ---------------- Company: HU "Evaluation of Intern" form ----------------
+
+INTERN_REPORT_FIELDS = (
+    "organization_name", "organization_work_type", "supervisor_name", "supervisor_position",
+    "supervisor_email", "supervisor_phone", "tasks_done",
+    *InternEvaluationReport.rating_field_names(),
+    "would_hire", "comments", "signature", "signed_on",
+)
+
+
+def _accepted_application_for(company_user, application_id):
+    from internships.models import InternshipApplication
+    application = (
+        InternshipApplication.objects
+        .select_related("listing", "student", "student__user")
+        .filter(pk=application_id, listing__company=company_user)
+        .first()
+    )
+    if application is None:
+        raise PermissionDenied("You can only evaluate applicants on your own internships.")
+    if application.status != "Accepted":
+        raise ValidationError("The evaluation form is for accepted applicants (your interns).")
+    return application
+
+
+def intern_report_initial(company_user, application):
+    """Pre-fill what the platform already knows; the company checks and completes it."""
+    return {
+        "organization_name": company_user.company_name,
+        "organization_work_type": application.listing.category,
+        "supervisor_name": company_user.get_full_name(),
+        "supervisor_email": company_user.email,
+        "intern_name": application.student.full_name,
+        "signature": company_user.get_full_name(),
+        "signed_on": timezone.localdate(),
+    }
+
+
+@transaction.atomic
+def submit_intern_report(company_user, application_id, data):
+    """A company representative files the university's evaluation form for one of
+    their accepted applicants. One report per applicant; it can't be changed after."""
+    require_role(company_user, Roles.COMPANY_REP)
+    application = _accepted_application_for(company_user, application_id)
+    if InternEvaluationReport.objects.filter(application=application).exists():
+        raise ValidationError("You already submitted the evaluation form for this intern.")
+
+    values = {name: data.get(name) for name in INTERN_REPORT_FIELDS}
+    for name in InternEvaluationReport.rating_field_names():
+        if values[name] not in InternEvaluationReport.Frequency.values:
+            raise ValidationError("Answer every statement with Seldom, Sometimes, Usually or Always.")
+    if values["would_hire"] not in (True, False):
+        raise ValidationError("Say whether you would consider hiring this intern.")
+    for name in ("comments", "supervisor_phone"):
+        values[name] = values[name] or ""
+
+    placement = Placement.objects.filter(application=application).first()
+    try:
+        with transaction.atomic():
+            return InternEvaluationReport.objects.create(
+                application=application,
+                placement=placement,
+                student=application.student.user,
+                company=company_user,
+                intern_name=application.student.full_name,   # never taken from the browser
+                **values,
+            )
+    except IntegrityError:          # two submissions at the same moment
+        raise ValidationError("You already submitted the evaluation form for this intern.")

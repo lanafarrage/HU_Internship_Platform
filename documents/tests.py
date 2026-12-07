@@ -16,8 +16,8 @@ User = get_user_model()
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class DocumentTests(APITestCase):
     def setUp(self):
-        self.student = User.objects.create_user("student1", password="pass12345")
-        self.other = User.objects.create_user("student2", password="pass12345")
+        self.student = User.objects.create_user("student1", "student1@example.test", password="pass12345")
+        self.other = User.objects.create_user("student2", "student2@example.test", password="pass12345")
         self.reviewer = User.objects.create_user(
             "coordinator", password="pass12345", is_staff=True
         )

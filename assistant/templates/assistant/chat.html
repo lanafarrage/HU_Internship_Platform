@@ -15,7 +15,7 @@
       <div class="msg msg-{{ m.role }}">{{ m.content }}</div>
     {% empty %}
       <div class="msg msg-assistant">
-        Hi {{ user.first_name|default:user.username }}! Ask me about internships, applications, or our policies.
+        Hi {{ user.display_name }}! Ask me about internships, applications, or our policies.
       </div>
     {% endfor %}
   </div>

@@ -25,11 +25,24 @@ def require_role(user, *roles):
 def role_required(*roles):
     """Usage: @role_required("student") or @role_required("coordinator", "supervisor")"""
     def decorator(view_func):
-        @login_required
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
             if user_has_role(request.user, *roles):
                 return view_func(request, *args, **kwargs)
             raise PermissionDenied
-        return wrapper
+        # Lets the login page tell whether a ?next= page is meant for this user's role.
+        wrapper.allowed_roles = roles
+        return login_required(wrapper)
     return decorator
+
+
+def can_open(user, path):
+    """False when `path` is a page for other roles (so after login we don't send
+    a student to a company page that would only answer "access denied")."""
+    from django.urls import Resolver404, resolve
+    try:
+        match = resolve(path)
+    except Resolver404:
+        return False
+    roles = getattr(match.func, "allowed_roles", None)
+    return roles is None or user_has_role(user, *roles)

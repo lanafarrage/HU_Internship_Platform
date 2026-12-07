@@ -2,7 +2,7 @@ from django import forms
 
 from documents.models import Placement
 
-from .models import Evaluation, ProgressReport
+from .models import Evaluation, InternEvaluationReport, ProgressReport
 from .selectors import faculty_supervisors
 
 
@@ -82,3 +82,43 @@ class EvaluationForm(forms.ModelForm):
 
     def text_fields(self):
         return [self[name] for name in ("strengths", "areas_for_improvement", "comments")]
+
+
+class InternEvaluationReportForm(forms.ModelForm):
+    """The university's "Evaluation of Intern" form (see InternEvaluationReport)."""
+
+    would_hire = forms.TypedChoiceField(
+        label=InternEvaluationReport._meta.get_field("would_hire").verbose_name,
+        choices=[(True, "Yes"), (False, "No")], coerce=lambda v: v in (True, "True"),
+        widget=forms.RadioSelect)
+
+    class Meta:
+        model = InternEvaluationReport
+        fields = (
+            "organization_name", "organization_work_type",
+            "supervisor_name", "supervisor_position", "supervisor_email", "supervisor_phone",
+            "intern_name", "tasks_done",
+            *InternEvaluationReport.rating_field_names(),
+            "would_hire", "comments", "signature", "signed_on",
+        )
+        widgets = {
+            "tasks_done": forms.Textarea(attrs={"rows": 4}),
+            "comments": forms.Textarea(attrs={"rows": 6}),
+            "signed_on": forms.DateInput(attrs={"type": "date"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in InternEvaluationReport.rating_field_names():
+            field = self.fields[name]
+            field.widget = forms.RadioSelect(choices=InternEvaluationReport.Frequency.choices)
+            field.error_messages["required"] = "Choose Seldom, Sometimes, Usually or Always."
+        self.fields["intern_name"].widget.attrs["readonly"] = True
+
+    def rating_sections(self):
+        """[(title, [(statement, bound field), ...]), ...] for the table."""
+        return [(title, [(label, self[name]) for name, label in items])
+                for title, items in InternEvaluationReport.RATING_SECTIONS]
+
+    def frequency_choices(self):
+        return InternEvaluationReport.Frequency.choices

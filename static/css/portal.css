@@ -199,6 +199,7 @@ button { font: inherit; cursor: pointer; }
 .pill-Accepted, .pill-approved, .pill-reviewed, .pill-executed { background: var(--green-bg); color: var(--green-fg); }
 .pill-Rejected, .pill-rejected, .pill-needs_revision, .pill-failed { background: var(--red-bg); color: var(--red-fg); }
 .pill-completed { background: var(--light-blue); color: var(--deep-blue); }
+.pill-Interview { background: #ede9fe; color: #5b21b6; }
 
 /* ---------- Buttons & forms ---------- */
 
@@ -222,6 +223,7 @@ button { font: inherit; cursor: pointer; }
 .pt-form .field { margin-bottom: 14px; }
 .pt-form label { display: block; margin-bottom: 6px; font-weight: 600; }
 .pt-form input[type=text], .pt-form input[type=number], .pt-form input[type=date],
+.pt-form input[type=email], .pt-form input[type=datetime-local], .pt-form input[type=file],
 .pt-form select, .pt-form textarea {
     width: 100%;
     padding: 10px 12px;
@@ -289,3 +291,81 @@ button { font: inherit; cursor: pointer; }
     .pt-dl { grid-template-columns: 1fr; }
 }
 .pt-row-main .pt-sub { display: block; margin-top: 4px; }
+
+/* ---------- Applicants: details, skill match, interview slot, CV ---------- */
+
+.ap-person strong { display: block; }
+.ap-person .muted { display: block; font-size: 12px; }
+.ap-match { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.ap-match .pt-bar { flex: 1; min-width: 60px; }
+.ap-match strong { font-size: 13px; white-space: nowrap; }
+.ap-match.high strong { color: var(--green-fg); }
+.ap-match.mid strong { color: var(--amber-fg); }
+.ap-match.low strong { color: var(--red-fg); }
+.ap-skills { margin: 4px 0 0; font-size: 12px; }
+.ap-interview {
+    display: flex; gap: 8px; align-items: flex-start;
+    margin-top: 8px; padding: 8px 10px;
+    border-radius: 10px; border-left: 4px solid #7c3aed;
+    background: #f5f3ff; color: #3b0764; font-size: 12px;
+}
+.ap-interview .material-symbols-outlined { font-size: 18px; color: #7c3aed; }
+.ap-interview strong { display: block; font-size: 13px; }
+.ap-interview a { color: #5b21b6; word-break: break-all; }
+.ap-cv { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--deep-blue); }
+.ap-cv .material-symbols-outlined { font-size: 16px; }
+.ap-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ap-actions form { margin: 0; }
+.pt-table .ap-actions { flex-direction: column; align-items: stretch; min-width: 112px; }
+.pt-table .ap-actions .btn { width: 100%; }
+.ap-email { word-break: break-all; min-width: 140px; }
+.ap-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 22px 24px;
+    border: 1.5px solid var(--panel-border);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+.ap-dialog::backdrop { background: rgba(15, 23, 42, 0.35); }
+.ap-dialog h3 { margin: 0 0 4px; }
+.ap-dialog .pt-form .field { margin-bottom: 12px; }
+.ap-card { padding: 16px 0; border-bottom: 1px solid #e6e2d4; }
+.ap-card:last-child { border-bottom: 0; }
+.ap-card-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ap-card-top h4 { margin: 0; font-size: 16px; }
+.ap-rank { color: var(--text-muted); font-weight: 700; }
+
+/* ---------- Profile pages ---------- */
+
+.pt-skill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; border-radius: 999px; background: var(--light-blue); color: var(--deep-blue); font-size: 13px; font-weight: 600; }
+.pt-skill form { margin: 0; }
+.pt-skill button { border: 0; background: transparent; color: var(--deep-blue); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 4px; border-radius: 50%; }
+.pt-skill button:hover { background: rgba(59, 91, 153, 0.12); }
+.pt-locked { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 12px; }
+.pt-locked .material-symbols-outlined { font-size: 15px; }
+
+/* ---------- HU "Evaluation of Intern" form ---------- */
+
+.ev-sheet h2 { margin: 0; text-align: center; letter-spacing: 0.02em; }
+.ev-sheet .ev-sub { text-align: center; margin: 4px 0 16px; color: var(--text-muted); }
+.ev-section-title { margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 1px dotted #9aa7b8; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.ev-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ev-table th, .ev-table td { border: 1px solid #b8c3d1; padding: 7px 8px; }
+.ev-table thead th { background: var(--light-blue); font-size: 12px; text-align: center; width: 13%; }
+.ev-table thead th:first-child { width: auto; text-align: left; }
+.ev-table td.ev-choice { text-align: center; }
+.ev-table td.ev-choice input { width: 16px; height: 16px; accent-color: var(--navy); cursor: pointer; }
+.ev-table tr.ev-group td { background: #f4f1e6; font-weight: 800; text-transform: uppercase; font-size: 12px; letter-spacing: 0.04em; }
+.ev-table tr.ev-error td { background: #fff1f0; }
+.ev-tick { font-size: 18px; font-weight: 800; color: var(--navy); }
+.ev-radio-row { display: flex; gap: 18px; align-items: center; }
+.ev-radio-row label { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; margin: 0; }
+.ev-signature { font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 22px; color: var(--deep-blue); }
+
+@media print {
+    .pt-header, .pt-footer, .pt-page-head .btn, .no-print, .pt-msg { display: none !important; }
+    body, .pt-main { background: #fff; padding: 0; }
+    .pt-panel { border: 0; box-shadow: none; padding: 0; }
+    .ev-table th, .ev-table td { border-color: #000; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
