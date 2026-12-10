@@ -1,4 +1,5 @@
 import logging
+import re
 
 import openai
 from django.conf import settings
@@ -11,6 +12,32 @@ logger = logging.getLogger(__name__)
 
 MAX_TOOL_ROUNDS = 3
 FALLBACK_REPLY = "Sorry, I couldn't come up with an answer. Please try rephrasing your question."
+
+
+_MARKDOWN_RULES = [
+    (re.compile(r"^```[^\n]*\n?", re.M), ""),                     # code fences
+    (re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$\n?", re.M), ""),  # table rulers
+    (re.compile(r"^#{1,6}\s+", re.M), ""),                        # headings
+    (re.compile(r"^(\s*)[*+]\s+", re.M), r"\1- "),                # "* item" -> "- item"
+    (re.compile(r"\*\*(.+?)\*\*|__(.+?)__", re.S), lambda m: m.group(1) or m.group(2)),  # bold
+    (re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])"), r"\1"),  # *italic*
+    (re.compile(r"`([^`\n]+)`"), r"\1"),                          # `code`
+    (re.compile(r"\[([^\]\n]+)\]\((https?://[^)\s]+)\)"), r"\1 (\2)"),  # [text](url)
+]
+
+
+def plain_text(text):
+    """Strip Markdown the AI may still use: the chat shows replies as plain text."""
+    for pattern, replacement in _MARKDOWN_RULES:
+        text = pattern.sub(replacement, text)
+    lines = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("|") and stripped.endswith("|") and len(stripped) > 1:
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            line = " - ".join(c for c in cells if c)              # table row -> one line
+        lines.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
 class AssistantError(Exception):
@@ -87,7 +114,7 @@ def ask_assistant(user, question, history=None):
             tool_calls = getattr(message, "tool_calls", None)
 
             if not tool_calls:
-                return (message.content or "").strip() or FALLBACK_REPLY
+                return plain_text(message.content or "") or FALLBACK_REPLY
 
             messages.append({
                 "role": "assistant",
