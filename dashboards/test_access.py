@@ -47,8 +47,10 @@ class RoleDashboardTests(TestCase):
         listing = make_internship(self.users[Roles.COMPANY_REP])
         blocked = [
             ("get", reverse("dashboards:coordinator")),
-            ("post", reverse("placements:decide", args=[1])),
-            ("post", reverse("placements:assign_supervisor", args=[1])),
+            ("get", reverse("coordinator:queue")),
+            ("post", reverse("coordinator:approve", args=[1])),
+            ("post", reverse("coordinator:reject", args=[1])),
+            ("post", reverse("coordinator:complete", args=[1])),
             ("get", reverse("company_applications")),
             ("get", reverse("listing_applicants", args=[listing.pk])),
             ("post", reverse("update_application_status", args=[1])),
@@ -62,7 +64,7 @@ class RoleDashboardTests(TestCase):
     def test_company_cannot_open_coordinator_or_supervisor_pages(self):
         self.client.force_login(self.users[Roles.COMPANY_REP])
         for url in (reverse("dashboards:coordinator"), reverse("dashboards:supervisor"),
-                    reverse("placements:report_list"), reverse("placements:report_create", args=[1])):
+                    reverse("coordinator:students"), reverse("coordinator:evaluations")):
             self.assertEqual(self.client.get(url).status_code, 403, url)
 
     def test_forbidden_page_is_friendly(self):

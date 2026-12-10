@@ -1,0 +1,44 @@
+{% extends "portal_base.html" %}
+{% block title %}Evaluations{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Evaluations</h2>
+    <p>Companies evaluate their interns on approved placements. Complete a placement once its evaluation is in.</p>
+  </div>
+</div>
+
+<div class="pt-tabs">
+  <a class="pt-tab {% if not status %}is-active{% endif %}" href="?">All</a>
+  <a class="pt-tab {% if status == 'Approved' %}is-active{% endif %}" href="?status=Approved">Ready to complete</a>
+  <a class="pt-tab {% if status == 'Completed' %}is-active{% endif %}" href="?status=Completed">Completed</a>
+</div>
+
+<section class="pt-panel">
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead><tr><th>Student</th><th>Company</th><th>Submitted</th><th>Average</th><th>Placement</th><th></th></tr></thead>
+      <tbody>
+        {% for e in evaluations %}
+        {% with a=e.application %}
+        <tr>
+          <td><strong>{{ a.student.full_name }}</strong><br><span class="muted small">{{ a.listing.title }}</span></td>
+          <td>{{ a.listing.company.company_name|default:a.listing.company.username }}</td>
+          <td class="muted">{{ e.submitted_at|date:"M j, Y" }}</td>
+          <td>{{ e.average }}/5</td>
+          <td>
+            {% if a.placement_status == "Approved" %}<span class="pill pill-awaiting">Ready to complete</span>
+            {% else %}<span class="pill pill-{{ a.placement_status }}">{{ a.get_placement_status_display }}</span>{% if a.final_result %} <span class="pill pill-{{ a.final_result }}">{{ a.final_result }}</span>{% endif %}{% endif %}
+          </td>
+          <td><a class="btn btn-sm btn-secondary" href="{% url 'coordinator:evaluation_detail' e.pk %}">Read</a></td>
+        </tr>
+        {% endwith %}
+        {% empty %}
+        <tr><td colspan="6" class="pt-empty">No evaluations{% if status %} here{% else %} yet{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -84,3 +84,29 @@ class InterviewForm(forms.Form):
         if cleaned.get('interview_mode') in ('in_person', 'online') and not cleaned.get('interview_location', '').strip():
             self.add_error('interview_location', 'Add the address or the meeting link.')
         return cleaned
+
+
+RATING_CHOICES = [(n, str(n)) for n in range(1, 6)]
+
+
+class EvaluationForm(forms.Form):
+    """The company's evaluation of an intern: four ratings, comments, would hire."""
+    technical_skills = forms.TypedChoiceField(
+        label='Technical skills', choices=RATING_CHOICES, coerce=int, widget=forms.RadioSelect)
+    communication = forms.TypedChoiceField(
+        label='Communication', choices=RATING_CHOICES, coerce=int, widget=forms.RadioSelect)
+    punctuality = forms.TypedChoiceField(
+        label='Punctuality', choices=RATING_CHOICES, coerce=int, widget=forms.RadioSelect)
+    teamwork = forms.TypedChoiceField(
+        label='Teamwork', choices=RATING_CHOICES, coerce=int, widget=forms.RadioSelect)
+    comments = forms.CharField(
+        label='Comments', max_length=4000,
+        widget=forms.Textarea(attrs={'rows': 5, 'placeholder': "What did the intern do well? What could they improve?"}))
+    would_hire = forms.TypedChoiceField(
+        label='Would you hire this student?', choices=[('yes', 'Yes'), ('no', 'No')],
+        coerce=lambda value: value == 'yes', widget=forms.RadioSelect)
+
+    RATING_FIELDS = ('technical_skills', 'communication', 'punctuality', 'teamwork')
+
+    def rating_fields(self):
+        return [self[name] for name in self.RATING_FIELDS]

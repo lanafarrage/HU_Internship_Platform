@@ -1,6 +1,16 @@
 {# Company decision buttons for one application. Needs: a (application), form (InterviewForm), next_url #}
 {% if a.status == "Withdrawn" %}
   <span class="muted small">Withdrawn by the student</span>
+{% elif a.placement_decided %}
+{# The coordinator decided: final for the company #}
+<div class="ap-actions">
+  <span class="pt-locked" title="The coordinator's decision is final"><span class="material-symbols-outlined">lock</span>{{ a.placement_label }}</span>
+  {% if a.evaluation_or_none %}
+    <a class="btn btn-sm btn-secondary" href="{% url 'placement_evaluation' a.pk %}">View evaluation</a>
+  {% elif a.placement_status == "Approved" %}
+    <a class="btn btn-sm" href="{% url 'evaluate_placement' a.pk %}">Evaluate</a>
+  {% endif %}
+</div>
 {% else %}
 <div class="ap-actions">
   {% if a.status != "Accepted" %}
@@ -45,11 +55,7 @@
   </form>
   {% endif %}
   {% if a.status == "Accepted" %}
-    {% if a.evaluation_report %}
-      <a class="btn btn-sm btn-secondary" href="{% url 'placements:intern_report_detail' a.evaluation_report.pk %}">View evaluation</a>
-    {% else %}
-      <a class="btn btn-sm btn-secondary" href="{% url 'placements:intern_report_create' a.pk %}">Evaluate</a>
-    {% endif %}
+    <span class="pt-locked" title="The coordinator approves the placement before it becomes official"><span class="material-symbols-outlined">hourglass_top</span>{{ a.placement_label }}</span>
   {% endif %}
 </div>
 {% endif %}

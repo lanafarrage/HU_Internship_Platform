@@ -44,14 +44,6 @@
           <span class="material-symbols-outlined">description</span>
           <span>Applications</span>
         </a>
-        <a class="st-nav-item" href="{% url 'placements:list' %}">
-          <span class="material-symbols-outlined">badge</span>
-          <span>Placements</span>
-        </a>
-        <a class="st-nav-item" href="{% url 'placements:report_list' %}">
-          <span class="material-symbols-outlined">assignment</span>
-          <span>Reports</span>
-        </a>
         <a class="st-nav-item" href="{% url 'assistant:chat' %}">
           <span class="material-symbols-outlined">chat_bubble</span>
           <span>Assistant</span>
@@ -150,15 +142,15 @@
         </div>
       </section>
 
-      <!-- ===== Placement & progress (Sprint 2) ===== -->
+      <!-- ===== Placement ===== -->
       <section>
         <div class="st-section-head">
           <div>
             <h3 class="st-section-title">My internship placement</h3>
             <div class="st-accent-line"></div>
           </div>
-          <a href="{% url 'placements:list' %}" class="st-link">
-            All placements <span class="material-symbols-outlined st-ico-18">arrow_forward</span>
+          <a href="{% url 'my_applications' %}" class="st-link">
+            My applications <span class="material-symbols-outlined st-ico-18">arrow_forward</span>
           </a>
         </div>
 
@@ -168,18 +160,16 @@
               <span class="material-symbols-outlined st-c-primary">badge</span>
             </div>
             <div>
-              {% if active_placement %}
-                <h4>{{ active_placement.title }}</h4>
-                <p>{{ active_placement.company_name }} · Approved{% if active_placement.faculty_supervisor %} · Supervisor: {{ active_placement.faculty_supervisor.display_name }}{% endif %}</p>
-                <p class="st-card-actions">
-                  <a class="st-link" href="{% url 'placements:report_create' active_placement.pk %}">Submit a progress report →</a>
-                </p>
-              {% elif placements %}
-                {% with p=placements.0 %}
-                <h4>{{ p.title }}</h4>
-                <p>{{ p.company_name }} · {{ p.get_status_display }}{% if p.status == "proposed" %} (waiting for the coordinator){% endif %}</p>
-                <p class="st-card-actions"><a class="st-link" href="{% url 'placements:detail' p.pk %}">View details →</a></p>
-                {% endwith %}
+              {% if placement %}
+                <h4>{{ placement.listing.title }}</h4>
+                <p>{{ placement.listing.company.company_name|default:placement.listing.company.username }} · <strong>{{ placement.placement_label }}</strong>{% if placement.final_result %} ({{ placement.final_result }}){% endif %}</p>
+                {% if placement.placement_status == "Rejected" and placement.placement_note %}
+                  <p>Reason: {{ placement.placement_note }}</p>
+                {% elif placement.placement_status == "Pending" %}
+                  <p>The company accepted you. The internship coordinator still has to approve the placement.</p>
+                {% elif placement.placement_status == "Completed" and placement.evaluation_or_none %}
+                  <p class="st-card-actions"><a class="st-link" href="{% url 'placement_evaluation' placement.pk %}">Read the company's evaluation →</a></p>
+                {% endif %}
               {% else %}
                 <h4>No placement yet</h4>
                 <p>Once a company accepts you and the coordinator approves it, your placement shows up here.</p>
@@ -187,17 +177,13 @@
             </div>
           </div>
 
-          <a href="{% url 'placements:report_list' %}" class="st-card">
+          <a href="{% url 'recommended_internships' %}" class="st-card">
             <div class="st-card-icon">
-              <span class="material-symbols-outlined st-c-secondary">assignment</span>
+              <span class="material-symbols-outlined st-c-secondary">auto_awesome</span>
             </div>
             <div>
-              <h4>Progress reports</h4>
-              {% for r in recent_reports %}
-                <p>{{ r.title }} · <strong>{{ r.get_status_display }}</strong></p>
-              {% empty %}
-                <p>No reports submitted yet.</p>
-              {% endfor %}
+              <h4>Find more internships</h4>
+              <p>See the open internships that match your skills best.</p>
             </div>
           </a>
 

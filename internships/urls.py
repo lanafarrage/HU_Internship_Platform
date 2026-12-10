@@ -20,4 +20,8 @@ urlpatterns = [
          name='update_application_status'),
     path('company/applications/<int:pk>/interview/', views.schedule_interview,
          name='schedule_interview'),
+    path('company/applications/<int:pk>/evaluate/', views.evaluate_placement, name='evaluate_placement'),
+
+    # The company's evaluation of a placement (company, coordinator, and the student once completed)
+    path('applications/<int:pk>/evaluation/', views.placement_evaluation, name='placement_evaluation'),
 ]

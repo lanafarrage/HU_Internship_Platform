@@ -22,6 +22,10 @@ class User(AbstractUser):
     email = models.EmailField(unique=True) # one account per email
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="student")
     company_name = models.CharField(max_length=150, blank=True) #only used by company reps
+    # Contact details shown on the coordinator's profile (optional for every role)
+    department = models.CharField(max_length=150, blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    office = models.CharField(max_length=100, blank=True)
 
     def has_role(self, *roles):
         return self.is_superuser or self.role in roles

@@ -40,13 +40,9 @@
                     <span class="material-symbols-outlined">group</span>
                     <span>Applicants</span>
                 </a>
-                <a href="{% url 'placements:list' %}" class="nav-link">
+                <a href="{% url 'company_applications' %}?status=Accepted" class="nav-link">
                     <span class="material-symbols-outlined">badge</span>
                     <span>Interns</span>
-                </a>
-                <a href="{% url 'placements:evaluation_list' %}" class="nav-link">
-                    <span class="material-symbols-outlined">grading</span>
-                    <span>Evaluations</span>
                 </a>
                 <a href="{% url 'dashboards:company_profile' %}" class="nav-link">
                     <span class="material-symbols-outlined">apartment</span>
@@ -247,14 +243,21 @@
                     <section class="panel company-details-panel">
                         <div class="panel-heading">
                             <h2>Current Interns</h2>
+                            <a class="view-all-link" href="{% url 'company_applications' %}?status=Accepted">All</a>
                         </div>
                         <div class="details-list">
-                            {% for placement in interns %}
+                            {% for application in interns %}
                             <div class="detail-row">
                                 <span class="material-symbols-outlined detail-icon">badge</span>
                                 <div>
-                                    <p class="detail-label">{{ placement.title }}</p>
-                                    <p class="detail-value"><a href="{% url 'placements:detail' placement.pk %}">{{ placement.student.display_name }}</a>{% if placement.application_id %} · <a class="view-all-link" href="{% url 'placements:intern_report_create' placement.application_id %}">Evaluate</a>{% endif %}</p>
+                                    <p class="detail-label">{{ application.listing.title }} · {{ application.get_placement_status_display }}</p>
+                                    <p class="detail-value">{{ application.student.full_name }} ·
+                                        {% if application.evaluation_or_none %}
+                                        <a class="view-all-link" href="{% url 'placement_evaluation' application.pk %}">View evaluation</a>
+                                        {% else %}
+                                        <a class="view-all-link" href="{% url 'evaluate_placement' application.pk %}">Evaluate</a>
+                                        {% endif %}
+                                    </p>
                                 </div>
                             </div>
                             {% empty %}
@@ -265,26 +268,19 @@
 
                     <section class="panel company-details-panel">
                         <div class="panel-heading">
-                            <h2>Intern Evaluations</h2>
-                            <a class="view-all-link" href="{% url 'placements:evaluation_list' %}">All</a>
+                            <h2>Waiting for the Coordinator</h2>
                         </div>
                         <div class="details-list">
-                            {% for application in accepted_applications %}
+                            {% for application in awaiting_coordinator %}
                             <div class="detail-row">
-                                <span class="material-symbols-outlined detail-icon">grading</span>
+                                <span class="material-symbols-outlined detail-icon">{% if application.placement_status == "Rejected" %}block{% else %}hourglass_top{% endif %}</span>
                                 <div>
                                     <p class="detail-label">{{ application.listing.title }}</p>
-                                    <p class="detail-value">{{ application.student.full_name }} ·
-                                        {% if application.evaluation_report %}
-                                        <a class="view-all-link" href="{% url 'placements:intern_report_detail' application.evaluation_report.pk %}">View report</a>
-                                        {% else %}
-                                        <a class="view-all-link" href="{% url 'placements:intern_report_create' application.pk %}">Fill evaluation form</a>
-                                        {% endif %}
-                                    </p>
+                                    <p class="detail-value">{{ application.student.full_name }} · {{ application.placement_label }}</p>
                                 </div>
                             </div>
                             {% empty %}
-                            <p class="muted-text">Accept an applicant to fill in the university's "Evaluation of Intern" form for them.</p>
+                            <p class="muted-text">When you accept an applicant, the university coordinator approves the placement before it becomes official.</p>
                             {% endfor %}
                         </div>
                     </section>

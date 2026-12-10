@@ -3,8 +3,8 @@
     python manage.py seed_demo
 
 Safe to run more than once: existing demo users are left as they are.
-Coordinators and faculty supervisors can't sign up on the site, so this is
-also the quickest way to get one of each role. Never run this in production.
+Coordinators can't sign up on the site, so this is also the quickest way to get
+one of each role. Never run this in production.
 """
 from datetime import timedelta
 
@@ -14,10 +14,9 @@ from django.utils import timezone
 
 from accounts.models import Roles, User
 from dashboards.models import Internship
-from documents.models import Placement
+from coordinator import services as coordinator_services
 from internships import services as application_services
 from internships.models import InternshipApplication
-from placements import services as placement_services
 from profiles.models import CompanyProfile, Skill, StudentProfile, StudentSkill
 
 DEMO_PASSWORD = "HUIntern-demo-2026"     # local demo data only
@@ -25,8 +24,6 @@ DEMO_PASSWORD = "HUIntern-demo-2026"     # local demo data only
 USERS = [
     # username, first, last, email, role, company
     ("coordinator", "Nora", "Haddad", "coordinator@haigazian.edu.lb", Roles.COORDINATOR, ""),
-    ("dr_kevorkian", "Aram", "Kevorkian", "a.kevorkian@haigazian.edu.lb", Roles.SUPERVISOR, ""),
-    ("dr_khoury", "Rima", "Khoury", "r.khoury@haigazian.edu.lb", Roles.SUPERVISOR, ""),
     ("acme_hr", "Lea", "Mansour", "hr@acme-software.example", Roles.COMPANY_REP, "Acme Software"),
     ("cedar_hr", "Joe", "Saad", "talent@cedar-data.example", Roles.COMPANY_REP, "Cedar Data"),
     ("2510001", "Sara", "Ali", "2510001@students.haigazian.edu.lb", Roles.STUDENT, ""),
@@ -92,7 +89,7 @@ INTERNSHIPS = [
 
 
 class Command(BaseCommand):
-    help = "Create demo users, internships, applications, placements and reports for local testing."
+    help = "Create demo users, internships, applications and placements for local testing."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -104,6 +101,13 @@ class Command(BaseCommand):
                 user.set_password(DEMO_PASSWORD)
                 user.save()
             users[username] = user
+
+        coordinator = users["coordinator"]
+        if not coordinator.department:
+            coordinator.department = "Office of Career Services"
+            coordinator.phone = "+961 1 349 230"
+            coordinator.office = "Main building, room 204"
+            coordinator.save(update_fields=["department", "phone", "office"])
 
         for username, data in PROFILES.items():
             data = dict(data)
@@ -143,32 +147,40 @@ class Command(BaseCommand):
         apply("2510003", "Data Analyst Intern", "Dashboards and SQL are what I enjoy most.")
         apply("2510002", "Data Analyst Intern")
 
-        # Acme accepts Sara -> proposed placement waiting for the coordinator
-        sara_app = InternshipApplication.objects.get(
-            listing=listings["Front End Developer Intern"], student=users["2510001"].profile)
-        if sara_app.status == "Pending":
-            application_services.change_application_status(users["acme_hr"], sara_app.pk, "Accepted")
+        def accept(company, application):
+            if application.status == "Pending":
+                application_services.change_application_status(users[company], application.pk, "Accepted")
+            application.refresh_from_db()
 
-        # Cedar accepts Maya; the coordinator approves and assigns a supervisor; Maya reports
-        maya_app = InternshipApplication.objects.get(
-            listing=listings["Data Analyst Intern"], student=users["2510003"].profile)
-        if maya_app.status == "Pending":
-            application_services.change_application_status(users["cedar_hr"], maya_app.pk, "Accepted")
-        placement = Placement.objects.get(application=maya_app)
-        if placement.status == Placement.Status.PROPOSED:
-            placement_services.decide_placement(
-                users["coordinator"], placement.pk, Placement.Status.APPROVED, "Meets credit requirements.")
-            placement_services.assign_supervisor(users["coordinator"], placement.pk, users["dr_khoury"].pk)
-        if not placement.progress_reports.exists():
-            placement_services.submit_progress_report(users["2510003"], placement.pk, {
-                "title": "Week 1 report",
-                "period_start": timezone.localdate() - timedelta(days=7),
-                "period_end": timezone.localdate(),
-                "hours_worked": 32,
-                "tasks_completed": "Cleaned the Q3 sales dataset and built a first Power BI dashboard.",
-                "challenges": "Learning the company's data warehouse naming conventions.",
-                "next_steps": "Add customer churn metrics to the dashboard.",
+        def approve(application, note):
+            # Skipped when local testing already moved the application somewhere else
+            if application.status == "Accepted" and application.placement_status == InternshipApplication.PLACEMENT_PENDING:
+                coordinator_services.approve_placement(coordinator, application.pk, note)
+            application.refresh_from_db()
+
+        def application_of(student, title):
+            return InternshipApplication.objects.get(listing=listings[title], student=users[student].profile)
+
+        # Acme accepts Sara -> waits in the coordinator's approval queue
+        accept("acme_hr", application_of("2510001", "Front End Developer Intern"))
+
+        # Cedar accepts Maya, the coordinator approves, Cedar evaluates -> ready to complete
+        maya_app = application_of("2510003", "Data Analyst Intern")
+        accept("cedar_hr", maya_app)
+        approve(maya_app, "Meets the credit requirements.")
+        if maya_app.placement_status == InternshipApplication.PLACEMENT_APPROVED and not maya_app.evaluation_or_none:
+            application_services.submit_evaluation(users["cedar_hr"], maya_app.pk, {
+                "technical_skills": 4, "communication": 5, "punctuality": 5, "teamwork": 4,
+                "comments": "Maya cleaned our sales data and built a Power BI dashboard the team now uses weekly.",
+                "would_hire": True,
             })
+
+        # Acme accepts Karim for the backend role and the coordinator approves (no evaluation yet).
+        # Cedar also accepts Karim -> in the queue with an "already placed" warning.
+        karim_backend = application_of("2510002", "Backend Python Intern")
+        accept("acme_hr", karim_backend)
+        approve(karim_backend, "")
+        accept("cedar_hr", application_of("2510002", "Data Analyst Intern"))
 
         self.stdout.write(self.style.SUCCESS("Demo data ready."))
         self.stdout.write(

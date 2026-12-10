@@ -1,0 +1,36 @@
+{% extends "portal_base.html" %}
+{% block title %}Evaluation of {{ a.student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Evaluation of {{ a.student.full_name }}</h2>
+    <p>{{ a.listing.title }} at {{ a.listing.company.company_name|default:a.listing.company.username }} · <a href="{% url 'coordinator:placement_detail' a.pk %}">Open placement</a></p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill pill-{{ a.placement_status }}">{{ a.get_placement_status_display }}</span>
+  {% if a.final_result %}<span class="pill pill-{{ a.final_result }}">{{ a.final_result }}</span>{% endif %}
+</div>
+
+<div class="pt-grid pt-grid-2">
+  <section class="pt-panel">
+    <h3>Company's evaluation</h3>
+    <div class="pt-rule"></div>
+    {% include "internships/includes/evaluation_summary.html" %}
+    <p class="pt-readonly" style="margin-top:14px"><span class="material-symbols-outlined">lock</span>Evaluations can't be edited or deleted after submission.</p>
+  </section>
+
+  <aside class="pt-panel">
+    <h3>Complete placement</h3>
+    <div class="pt-rule"></div>
+    {% if can_complete %}
+      {% include "coordinator/includes/complete_form.html" %}
+    {% elif a.placement_status == "Completed" %}
+      <p>Completed: <strong>{{ a.get_final_result_display }}</strong></p>
+      {% if a.final_comment %}<p class="pt-text">{{ a.final_comment }}</p>{% endif %}
+    {% else %}
+      <p class="pt-empty">Only approved placements can be completed.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

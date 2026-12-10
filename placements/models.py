@@ -1,7 +1,9 @@
-"""Database layer for the placement workflow (STH-48, STH-49, STH-50).
+"""Old placement records: progress reports, faculty/company evaluations and the
+HU "Evaluation of Intern" form (STH-48, STH-49, STH-50).
 
-The Placement model itself lives in documents.models (it already existed and
-documents are attached to it); this app adds what happens during a placement.
+No longer used by the site. Placements now live on InternshipApplication
+(placement_status) and the company's evaluation is internships.Evaluation; see the
+coordinator app. These models stay so existing records remain readable in admin.
 """
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator

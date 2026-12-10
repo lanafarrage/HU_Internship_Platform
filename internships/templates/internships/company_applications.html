@@ -52,7 +52,7 @@
           <td><a href="{% url 'listing_applicants' a.listing.pk %}">{{ a.listing.title }}</a></td>
           <td style="min-width:150px">{% include "internships/includes/skill_match.html" with al=a.alignment %}</td>
           <td class="muted">{{ a.applied_at|date:"M j, Y" }}</td>
-          <td><span class="pill pill-{{ a.status }}">{{ a.status }}</span></td>
+          <td><span class="pill pill-{{ a.status }}">{{ a.status }}</span> {% if a.is_placement %}<span class="pill pill-{{ a.placement_status }}">{% if a.placement_status == "Pending" %}Awaiting coordinator approval{% else %}{{ a.get_placement_status_display }}{% endif %}</span>{% endif %}</td>
           <td>{% include "internships/includes/applicant_actions.html" with a=a form=a.interview_form next_url=request.get_full_path %}</td>
         </tr>
         {% empty %}

@@ -32,7 +32,7 @@ urlpatterns = [
     path("dashboard/", include("dashboards.urls")),
     path("internships/", include("internships.urls")),
     path("assistant/", include("assistant.urls")),
-    path("placements/", include("placements.urls")),
+    path("coordinator/", include("coordinator.urls")),
 ]
 
 if settings.DEBUG:

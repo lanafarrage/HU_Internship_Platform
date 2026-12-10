@@ -12,9 +12,9 @@ python manage.py seed_demo      # demo users for every role + sample data (local
 python manage.py runserver
 ```
 
-`seed_demo` creates a coordinator, two faculty supervisors, two company representatives and
-four students. They share the password set in `accounts/management/commands/seed_demo.py`.
-Coordinators and faculty supervisors can't sign up on the site; create real ones in `/admin/`.
+`seed_demo` creates a coordinator, two company representatives and four students, with
+placements at every stage. They share the password set in `accounts/management/commands/seed_demo.py`.
+Coordinators can't sign up on the site: create real ones in `/admin/` (role = coordinator).
 
 Optional settings (in `.env`):
 
@@ -31,10 +31,17 @@ Optional settings (in `.env`):
 | --- | --- |
 | STH-53 Role dashboards & access control | `accounts/permissions.py`, `dashboards/views.py` |
 | STH-45 Company applicant review & statuses | `internships/services.py`, `internships/views.py` |
-| STH-46 / 47 Placement approval & supervisor assignment | `placements/services.py`, `documents/models.py` (`Placement`) |
-| STH-48 / 49 / 50 Progress reports, feedback, evaluations | `placements/` |
+| Coordinator: placement approval, completion, students, evaluations | `coordinator/` (`services.py`, `selectors.py`) |
+| Company evaluation of an intern | `internships/services.py` (`submit_evaluation`), `internships.models.Evaluation` |
 | STH-57 Commute distance & travel time | `internships/commute.py` |
 | AI features | `assistant/company_ai.py`, `assistant/student_ai.py`, `assistant/actions.py` |
+
+Placements: an application the company marks "Accepted" is a placement. It becomes official
+only when the coordinator approves it (`InternshipApplication.placement_status`: Pending,
+Approved, Rejected, Completed). After the coordinator decides, the company can't change that
+application. The company evaluates an approved placement once; the coordinator then completes it
+with Pass or Fail. The faculty supervisor role is no longer used: the old `placements` app and
+`documents.Placement` records stay readable in admin, but the site doesn't use them.
 
 Layers: templates and views (presentation) call `services.py` (business logic), which read data
 through scoped querysets in `selectors.py` / `applications_for_*()` (data access) over the

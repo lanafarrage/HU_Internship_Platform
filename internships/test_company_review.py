@@ -10,7 +10,6 @@ from django.utils import timezone
 
 from accounts.factories import make_application, make_company, make_internship, make_student, make_user
 from accounts.models import Roles
-from documents.models import Placement
 from internships import services
 from internships.models import InternshipApplication
 
@@ -137,14 +136,14 @@ class InterviewTests(TestCase):
         services.change_application_status(self.company, self.application.pk, "Accepted")
         self.application.refresh_from_db()
         self.assertEqual(self.application.status, "Accepted")
-        self.assertTrue(Placement.objects.filter(application=self.application).exists())
+        self.assertEqual(self.application.placement_status, InternshipApplication.PLACEMENT_PENDING)
 
     def test_schedule_interview_then_accept(self):
         self.schedule()
         self.application.refresh_from_db()
         self.assertEqual(self.application.status, "Interview")
         self.assertEqual(self.application.interview_mode, "online")
-        self.assertFalse(Placement.objects.filter(application=self.application).exists())
+        self.assertFalse(self.application.is_placement)
 
         services.change_application_status(self.company, self.application.pk, "Accepted")
         self.application.refresh_from_db()

@@ -369,3 +369,34 @@ button { font: inherit; cursor: pointer; }
     .ev-table th, .ev-table td { border-color: #000; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+/* ---------- Coordinator: placements, students, evaluations ---------- */
+
+.pill-Approved, .pill-placed, .pill-Pass { background: var(--green-bg); color: var(--green-fg); }
+.pill-Completed { background: var(--light-blue); color: var(--deep-blue); }
+.pill-awaiting { background: var(--amber-bg); color: var(--amber-fg); }
+.pill-Fail { background: var(--red-bg); color: var(--red-fg); }
+.pt-stats-7 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.pt-stat:hover { border-color: var(--rule-blue); }
+.pt-warn {
+    display: inline-flex; align-items: center; gap: 4px;
+    color: var(--amber-fg); font-size: 12px; font-weight: 600;
+}
+.pt-warn .material-symbols-outlined { font-size: 16px; }
+.pt-attention h4 { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.pt-attention h4:first-of-type { margin-top: 0; }
+.pt-history { margin: 0; padding: 0; list-style: none; }
+.pt-history li { position: relative; padding: 0 0 14px 20px; border-left: 2px solid var(--light-blue); }
+.pt-history li:last-child { padding-bottom: 0; }
+.pt-history li::before {
+    content: ""; position: absolute; left: -6px; top: 4px;
+    width: 10px; height: 10px; border-radius: 50%; background: var(--rule-blue);
+}
+.pt-history time { display: block; color: var(--text-muted); font-size: 12px; }
+.pt-ratings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.pt-rating { padding: 10px 12px; border-radius: 10px; background: var(--light-blue); }
+.pt-rating span { display: block; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.pt-rating strong { font-size: 20px; color: var(--deep-blue); }
+.pt-rating-scale { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt-rating-scale label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-weight: 500; }
+.pt-readonly { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 12px; }

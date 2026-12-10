@@ -223,6 +223,38 @@ def _count_applicants(user, args):
     return result
 
 
+# ---------------- Coordinator only ----------------
+
+def _pending_placements(user, args):
+    """Placements the company accepted that wait for the coordinator, oldest first."""
+    from coordinator.selectors import pending_placements
+
+    pending = pending_placements()
+    items = [
+        {
+            "student": a.student.full_name,
+            "company": _company_name(a.listing),
+            "internship": a.listing.title,
+            "accepted_on": (a.status_updated_at or a.applied_at).date().isoformat(),
+        }
+        for a in pending[:MAX_ITEMS]
+    ]
+    return {"waiting_for_approval": pending.count(), "showing": len(items), "placements": items}
+
+
+def _students_without_placement(user, args):
+    """Students with no Approved or Completed placement, and where each one stands."""
+    from coordinator.selectors import STUDENT_STATUS_LABELS, filter_students, students_with_status
+
+    students = filter_students(students_with_status(), "no_placement").order_by(
+        "first_name", "last_name", "username")
+    items = [
+        {"name": s.display_name, "status": STUDENT_STATUS_LABELS[s.placement_state]}
+        for s in students[:MAX_ITEMS]
+    ]
+    return {"students_without_placement": students.count(), "showing": len(items), "students": items}
+
+
 # ---------------- Registry ----------------
 # roles=None means every role may use the tool; otherwise list the allowed roles.
 
@@ -296,6 +328,26 @@ TOOLS = {
             "required": ["title"],
         },
         "func": _count_applicants,
+    },
+    "count_pending_placements": {
+        "roles": ["coordinator"],
+        "description": (
+            "Count the placements waiting for the coordinator's approval (applications a company "
+            "accepted that the coordinator hasn't approved or rejected yet), oldest first, with the "
+            "student, company and internship. Use for 'how many placements are waiting for approval'."
+        ),
+        "parameters": {"type": "object", "properties": {}},
+        "func": _pending_placements,
+    },
+    "list_students_without_placement": {
+        "roles": ["coordinator"],
+        "description": (
+            "List the students who have no approved or completed placement, with where each one "
+            "stands (awaiting approval, placement rejected, applied, or no application). Use for "
+            "'which students have no placement'."
+        ),
+        "parameters": {"type": "object", "properties": {}},
+        "func": _students_without_placement,
     },
 }
 

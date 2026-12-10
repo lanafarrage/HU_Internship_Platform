@@ -19,7 +19,7 @@ from dashboards.models import Internship
 from profiles.models import CompanyProfile, Skill, StudentProfile, StudentSkill
 from . import services
 from .commute import estimate_commute
-from .forms import AccountNameForm, ApplicationCVForm, InterviewForm, StudentProfileForm
+from .forms import AccountNameForm, ApplicationCVForm, EvaluationForm, InterviewForm, StudentProfileForm
 from .models import InternshipApplication
 
 
@@ -184,7 +184,7 @@ def my_applications(request):
     show_archived = request.GET.get('archived') == '1'
     applications = (
         services.applications_for_student(request.user, include_archived=show_archived)
-        .select_related('placement')
+        .select_related('evaluation')
         .order_by('-applied_at')
     )
     if show_archived:
@@ -330,7 +330,7 @@ def listing_applicants(request, pk):
     listing = get_object_or_404(Internship, pk=pk, company=request.user)
     applications = (
         InternshipApplication.objects.filter(listing=listing)
-        .select_related('student', 'student__user', 'listing', 'evaluation_report')
+        .select_related('student', 'student__user', 'listing', 'evaluation')
         .prefetch_related('student__student_skills__skill')
     )
     required, rows = score_applicants(listing, applications)
@@ -369,7 +369,7 @@ def company_applications(request):
     if listing_id.isdigit():
         applications = applications.filter(listing_id=int(listing_id))
 
-    applications = services.with_alignment(applications.select_related('evaluation_report'))
+    applications = services.with_alignment(applications.select_related('evaluation'))
     for application in applications:
         application.interview_form = _interview_form_for(application)
 
@@ -394,7 +394,8 @@ def update_application_status(request, pk):
         messages.error(request, " ".join(error.messages))
         application = None
     else:
-        note = " A placement was proposed to the internship coordinator." if new_status == "Accepted" else ""
+        note = (" The internship coordinator now has to approve the placement."
+                if new_status == "Accepted" else "")
         messages.success(
             request, f"{application.student.full_name} marked as {new_status.lower()}.{note}")
 
@@ -428,3 +429,41 @@ def schedule_interview(request, pk):
                          f"{'moved to' if rescheduled else 'scheduled for'} {when}. "
                          "The student can see it on their applications page.")
     return _safe_next(request, 'listing_applicants', application.listing_id)
+
+
+@role_required(Roles.COMPANY_REP)
+def evaluate_placement(request, pk):
+    """The company evaluates an intern on one of its own approved placements, once."""
+    application = get_object_or_404(
+        InternshipApplication.objects.select_related('listing', 'student', 'student__user', 'evaluation'),
+        pk=pk, listing__company=request.user)
+    if application.evaluation_or_none:
+        messages.info(request, "You already evaluated this intern. An evaluation can't be changed.")
+        return redirect('placement_evaluation', pk)
+    if not services.can_evaluate(request.user, application):
+        messages.error(request, "You can evaluate an intern once the coordinator has approved the placement.")
+        return redirect('listing_applicants', application.listing_id)
+
+    form = EvaluationForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            services.submit_evaluation(request.user, pk, form.cleaned_data)
+        except ValidationError as error:
+            form.add_error(None, " ".join(error.messages))
+        else:
+            messages.success(
+                request, f"Evaluation of {application.student.full_name} submitted. "
+                         "The internship coordinator can now complete the placement.")
+            return redirect('placement_evaluation', pk)
+    return render(request, 'internships/evaluation_form.html', {'a': application, 'form': form})
+
+
+@role_required(Roles.STUDENT, Roles.COMPANY_REP, Roles.COORDINATOR)
+def placement_evaluation(request, pk):
+    """Read the company's evaluation of a placement: the company that wrote it,
+    the coordinator, or the student once the placement is completed."""
+    evaluation = services.evaluation_visible_to(request.user, pk)
+    if evaluation is None:
+        raise Http404("No evaluation to show.")
+    return render(request, 'internships/evaluation_detail.html', {
+        'evaluation': evaluation, 'a': evaluation.application})

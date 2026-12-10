@@ -5,7 +5,7 @@
 <div class="pt-page-head">
   <div>
     <h2>{% if show_archived %}Archived applications{% else %}My applications{% endif %}</h2>
-    <p>Statuses update as soon as the company reviews your application. Interview invitations appear here.</p>
+    <p>Statuses update as soon as the company reviews your application. When a company accepts you, the internship coordinator approves the placement.</p>
   </div>
   <div class="pt-spacer"></div>
   <div class="btn-row">
@@ -43,11 +43,26 @@
           </div>
         {% endif %}
         {% if a.cv %}<a class="ap-cv" href="{% url 'application_cv' a.pk %}" target="_blank" rel="noopener"><span class="material-symbols-outlined">description</span>CV sent with this application</a>{% endif %}
-        {% if a.placement %}
-          <span class="small pt-sub">Placement: <a href="{% url 'placements:detail' a.placement.pk %}"><span class="pill pill-{{ a.placement.status }}">{{ a.placement.get_status_display }}</span></a></span>
+        {% if a.is_placement and a.placement_status == "Rejected" and a.placement_note %}
+          <div class="pt-callout warn small" style="margin-top:6px"><strong>Coordinator's reason:</strong> <span class="pt-text">{{ a.placement_note }}</span></div>
+        {% elif a.is_placement and a.placement_status == "Approved" %}
+          <div class="small" style="margin-top:6px">Your placement is official.{% if a.placement_note %} Coordinator's note: {{ a.placement_note }}{% endif %}</div>
+        {% elif a.is_placement and a.placement_status == "Completed" %}
+          <div class="small" style="margin-top:6px">
+            Final result: <strong>{{ a.get_final_result_display }}</strong>{% if a.final_comment %} · {{ a.final_comment }}{% endif %}
+            {% if a.evaluation_or_none %} · <a href="{% url 'placement_evaluation' a.pk %}">Read the company's evaluation</a>{% endif %}
+          </div>
         {% endif %}
       </div>
-      <span class="pill pill-{{ a.status }}">{{ a.status }}</span>
+      {% if a.is_placement %}
+        {% if a.placement_status == "Pending" %}
+          <span class="pill pill-Accepted">Accepted</span><span class="pill pill-Pending">Awaiting coordinator approval</span>
+        {% else %}
+          <span class="pill pill-{{ a.placement_status }}">{{ a.placement_label }}</span>
+        {% endif %}
+      {% else %}
+        <span class="pill pill-{{ a.status }}">{{ a.status }}</span>
+      {% endif %}
       {% if not show_archived %}
       <div class="btn-row">
         {% if a.status in withdrawable %}

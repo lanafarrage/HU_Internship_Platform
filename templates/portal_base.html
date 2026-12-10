@@ -33,25 +33,23 @@
           <a class="pt-nav-link {% if name == 'student_profile' %}is-active{% endif %}" href="{% url 'student_profile' %}"><span class="material-symbols-outlined">person</span>Profile</a>
           <a class="pt-nav-link {% if name == 'browse_internships' or name == 'apply_internship' %}is-active{% endif %}" href="{% url 'browse_internships' %}"><span class="material-symbols-outlined">work</span>Internships</a>
           <a class="pt-nav-link {% if name == 'my_applications' %}is-active{% endif %}" href="{% url 'my_applications' %}"><span class="material-symbols-outlined">description</span>Applications</a>
-          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">badge</span>Placements</a>
-          <a class="pt-nav-link {% if name == 'placements:report_list' %}is-active{% endif %}" href="{% url 'placements:report_list' %}"><span class="material-symbols-outlined">assignment</span>Reports</a>
         {% elif user.role == "company_rep" %}
           <a class="pt-nav-link {% if name == 'dashboards:company' %}is-active{% endif %}" href="{% url 'dashboards:company' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-          <a class="pt-nav-link {% if name == 'company_applications' or name == 'listing_applicants' %}is-active{% endif %}" href="{% url 'company_applications' %}"><span class="material-symbols-outlined">group</span>Applicants</a>
-          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">badge</span>Interns</a>
-          <a class="pt-nav-link {% if name == 'placements:evaluation_list' or name == 'placements:intern_report_create' or name == 'placements:intern_report_detail' %}is-active{% endif %}" href="{% url 'placements:evaluation_list' %}"><span class="material-symbols-outlined">grading</span>Evaluations</a>
+          {% with interns=request.GET.status %}
+          <a class="pt-nav-link {% if name == 'listing_applicants' or name == 'company_applications' and interns != 'Accepted' %}is-active{% endif %}" href="{% url 'company_applications' %}"><span class="material-symbols-outlined">group</span>Applicants</a>
+          <a class="pt-nav-link {% if name == 'company_applications' and interns == 'Accepted' or name == 'evaluate_placement' or name == 'placement_evaluation' %}is-active{% endif %}" href="{% url 'company_applications' %}?status=Accepted"><span class="material-symbols-outlined">badge</span>Interns</a>
+          {% endwith %}
           <a class="pt-nav-link {% if name == 'dashboards:company_profile' %}is-active{% endif %}" href="{% url 'dashboards:company_profile' %}"><span class="material-symbols-outlined">apartment</span>Profile</a>
           <a class="pt-nav-link {% if name == 'assistant:action_new' %}is-active{% endif %}" href="{% url 'assistant:action_new' %}"><span class="material-symbols-outlined">auto_awesome</span>AI actions</a>
         {% elif user.role == "coordinator" %}
           <a class="pt-nav-link {% if name == 'dashboards:coordinator' %}is-active{% endif %}" href="{% url 'dashboards:coordinator' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">fact_check</span>Placements</a>
-          <a class="pt-nav-link {% if name == 'placements:report_list' %}is-active{% endif %}" href="{% url 'placements:report_list' %}"><span class="material-symbols-outlined">assignment</span>Reports</a>
-          <a class="pt-nav-link {% if name == 'placements:evaluation_list' %}is-active{% endif %}" href="{% url 'placements:evaluation_list' %}"><span class="material-symbols-outlined">grading</span>Evaluations</a>
+          <a class="pt-nav-link {% if name == 'coordinator:queue' %}is-active{% endif %}" href="{% url 'coordinator:queue' %}"><span class="material-symbols-outlined">fact_check</span>Approvals</a>
+          <a class="pt-nav-link {% if name == 'coordinator:placements' or name == 'coordinator:placement_detail' %}is-active{% endif %}" href="{% url 'coordinator:placements' %}"><span class="material-symbols-outlined">badge</span>Placements</a>
+          <a class="pt-nav-link {% if name == 'coordinator:students' or name == 'coordinator:student_detail' %}is-active{% endif %}" href="{% url 'coordinator:students' %}"><span class="material-symbols-outlined">groups</span>Students</a>
+          <a class="pt-nav-link {% if name == 'coordinator:evaluations' or name == 'coordinator:evaluation_detail' %}is-active{% endif %}" href="{% url 'coordinator:evaluations' %}"><span class="material-symbols-outlined">grading</span>Evaluations</a>
+          <a class="pt-nav-link {% if name == 'coordinator:profile' %}is-active{% endif %}" href="{% url 'coordinator:profile' %}"><span class="material-symbols-outlined">person</span>Profile</a>
         {% elif user.role == "supervisor" %}
           <a class="pt-nav-link {% if name == 'dashboards:supervisor' %}is-active{% endif %}" href="{% url 'dashboards:supervisor' %}"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-          <a class="pt-nav-link {% if name == 'placements:list' %}is-active{% endif %}" href="{% url 'placements:list' %}"><span class="material-symbols-outlined">groups</span>My students</a>
-          <a class="pt-nav-link {% if name == 'placements:report_list' %}is-active{% endif %}" href="{% url 'placements:report_list' %}"><span class="material-symbols-outlined">assignment</span>Reports</a>
-          <a class="pt-nav-link {% if name == 'placements:evaluation_list' %}is-active{% endif %}" href="{% url 'placements:evaluation_list' %}"><span class="material-symbols-outlined">grading</span>Evaluations</a>
         {% endif %}
         {% endwith %}
         <a class="pt-nav-link" href="{% url 'assistant:chat' %}"><span class="material-symbols-outlined">chat_bubble</span>Assistant</a>

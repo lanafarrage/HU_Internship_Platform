@@ -1,78 +1,18 @@
 {% extends "portal_base.html" %}
-{% block title %}Faculty supervisor dashboard{% endblock %}
+{% block title %}Faculty supervisor{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
 
 {% block content %}
 <div class="pt-page-head">
   <div>
-    <h2>Welcome back, {{ user.display_name }}</h2>
-    <p>Follow your assigned interns, give feedback on their reports and submit evaluations.</p>
+    <h2>Welcome, {{ user.display_name }}</h2>
+    <p>Faculty supervisor</p>
   </div>
 </div>
 
-<div class="pt-stats">
-  <div class="pt-stat"><strong>{{ students|length }}</strong><span>Assigned students</span></div>
-  <a class="pt-stat" href="{% url 'placements:report_list' %}?status=submitted"><strong>{{ reports_waiting|length }}</strong><span>Reports to review</span></a>
-  <a class="pt-stat" href="{% url 'placements:evaluation_list' %}"><strong>{{ evaluations|length }}</strong><span>Evaluations submitted</span></a>
-</div>
-
-<div class="pt-grid pt-grid-2">
-  <div class="pt-col">
-    <section class="pt-panel">
-      <h3>My assigned students</h3>
-      <div class="pt-rule"></div>
-      <ul class="pt-list">
-        {% for p in students %}
-        <li class="pt-row">
-          <div class="pt-row-main">
-            <strong>{{ p.student.display_name }}</strong>
-            <span class="muted">{{ p.title }} · {{ p.company_name }}</span>
-          </div>
-          <span class="pill pill-{{ p.status }}">{{ p.get_status_display }}</span>
-          <a class="btn btn-sm btn-secondary" href="{% url 'placements:detail' p.pk %}">Open</a>
-          <a class="btn btn-sm" href="{% url 'placements:evaluation_create' p.pk %}">Evaluate</a>
-        </li>
-        {% empty %}
-        <li class="pt-empty">No students are assigned to you yet. The internship coordinator assigns them.</li>
-        {% endfor %}
-      </ul>
-    </section>
-  </div>
-
-  <aside class="pt-col">
-    <section class="pt-panel">
-      <h3>Reports waiting for feedback</h3>
-      <div class="pt-rule"></div>
-      <ul class="pt-list">
-        {% for r in reports_waiting %}
-        <li class="pt-row">
-          <div class="pt-row-main">
-            <strong>{{ r.title }}</strong>
-            <span class="muted">{{ r.student.display_name }} · {{ r.submitted_at|date:"M j" }}</span>
-          </div>
-          <a class="btn btn-sm" href="{% url 'placements:report_detail' r.pk %}">Review</a>
-        </li>
-        {% empty %}
-        <li class="pt-empty">You're all caught up.</li>
-        {% endfor %}
-      </ul>
-    </section>
-    <section class="pt-panel">
-      <h3>Recently reviewed</h3>
-      <div class="pt-rule"></div>
-      <ul class="pt-list">
-        {% for r in recent_reports %}
-        <li class="pt-row">
-          <div class="pt-row-main">
-            <a href="{% url 'placements:report_detail' r.pk %}"><strong>{{ r.title }}</strong></a>
-            <span class="muted">{{ r.student.display_name }}</span>
-          </div>
-          <span class="pill pill-{{ r.status }}">{{ r.get_status_display }}</span>
-        </li>
-        {% empty %}
-        <li class="pt-empty">Nothing reviewed yet.</li>
-        {% endfor %}
-      </ul>
-    </section>
-  </aside>
-</div>
+<section class="pt-panel">
+  <h3>This role is no longer used</h3>
+  <div class="pt-rule"></div>
+  <p>Placement approvals, follow-up and evaluations are now handled by the university internship coordinator. Please contact the coordinator for anything about a student's placement.</p>
+</section>
 {% endblock %}

@@ -1,0 +1,48 @@
+{% extends "portal_base.html" %}
+{% block title %}Placements waiting for approval{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Waiting for approval</h2>
+    <p>Applications the company accepted. A placement becomes official only when you approve it. Oldest first.</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <a class="btn btn-secondary" href="{% url 'coordinator:placements' %}">All placements</a>
+</div>
+
+<section class="pt-panel">
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead>
+        <tr><th>Student</th><th>Company</th><th>Internship</th><th>Applied</th><th>Match</th><th>CV</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in rows %}
+        <tr>
+          <td>
+            <a href="{% url 'coordinator:placement_detail' a.pk %}"><strong>{{ a.student.full_name }}</strong></a>
+            {% for other in a.placed_elsewhere %}
+              <div class="pt-warn"><span class="material-symbols-outlined">warning</span>Already has an {{ other.placement_status|lower }} placement at {{ other.listing.company.company_name|default:other.listing.company.username }}</div>
+            {% endfor %}
+          </td>
+          <td>{{ a.listing.company.company_name|default:a.listing.company.username }}</td>
+          <td>{{ a.listing.title }}</td>
+          <td class="muted">{{ a.applied_at|date:"M j, Y" }}</td>
+          <td>{% if a.alignment.score is not None %}{{ a.alignment.score }}%{% else %}<span class="muted">n/a</span>{% endif %}</td>
+          <td>{% if a.cv %}<a href="{% url 'application_cv' a.pk %}" target="_blank" rel="noopener">Open CV</a>{% else %}<span class="muted">None</span>{% endif %}</td>
+          <td>
+            <div class="btn-row">
+              <a class="btn btn-sm btn-secondary" href="{% url 'coordinator:placement_detail' a.pk %}">Review</a>
+              {% include "coordinator/includes/decision_buttons.html" with a=a next_url=request.get_full_path %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="pt-empty">No placements are waiting for approval.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

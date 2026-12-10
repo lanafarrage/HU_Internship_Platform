@@ -7,14 +7,13 @@ import os
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from accounts.models import Roles
 from accounts.permissions import require_role
-from documents.models import Placement
 
-from .models import InternshipApplication
+from .models import Evaluation, InternshipApplication
 from .recommender import parse_skills, skill_match
 
 PENDING, INTERVIEW, ACCEPTED, REJECTED, WITHDRAWN = (
@@ -85,9 +84,6 @@ def can_view_application_cv(user, application):
         return application.listing.company_id == user.pk
     if user.role == Roles.STUDENT:
         return application.student.user_id == user.pk
-    if user.role == Roles.SUPERVISOR:
-        placement = Placement.objects.filter(application=application).first()
-        return bool(placement and placement.faculty_supervisor_id == user.pk)
     return False
 
 
@@ -104,37 +100,6 @@ def applications_for_student(student_user, include_archived=False):
 
 # ---------------- Company representative ----------------
 
-def _sync_placement(application):
-    """Keep the proposed placement in step with the application status.
-
-    Accepted  -> a PROPOSED placement waits for the coordinator (STH-46).
-    Otherwise -> a placement the coordinator has not approved is withdrawn.
-    """
-    placement = Placement.objects.filter(application=application).first()
-
-    if application.status == ACCEPTED:
-        if placement is None:
-            listing = application.listing
-            Placement.objects.create(
-                student=application.student.user,
-                application=application,
-                internship=listing,
-                company_name=listing.company.company_name or listing.company.username,
-                title=listing.title,
-            )
-        elif placement.status == Placement.Status.REJECTED:
-            # The company accepted the student again: send it back for review.
-            placement.status = Placement.Status.PROPOSED
-            placement.decided_by = None
-            placement.decided_at = None
-            placement.decision_note = ""
-            placement.save()
-        return
-
-    if placement and placement.status in (Placement.Status.PROPOSED, Placement.Status.REJECTED):
-        placement.delete()
-
-
 def _company_application(actor, application_id):
     application = (
         InternshipApplication.objects.select_for_update()
@@ -147,11 +112,11 @@ def _company_application(actor, application_id):
         raise PermissionDenied("You can only manage applicants on your own listings.")
     if application.status == WITHDRAWN:
         raise ValidationError("The student withdrew this application.")
-    placement = Placement.objects.filter(application=application).first()
-    if placement and placement.status in (Placement.Status.APPROVED, Placement.Status.COMPLETED):
+    if application.placement_decided:
+        # The coordinator's decision is final for the company.
         raise ValidationError(
-            "The coordinator already approved this placement, so its status can't be changed here. "
-            "Please contact the internship coordinator.")
+            f"The coordinator already {application.get_placement_status_display().lower()} this placement, "
+            "so its status can't be changed here. Please contact the internship coordinator.")
     return application
 
 
@@ -180,7 +145,6 @@ def change_application_status(actor, application_id, new_status):
     application.status = new_status
     application.status_updated_at = timezone.now()
     application.save(update_fields=fields)
-    _sync_placement(application)
     return application
 
 
@@ -206,8 +170,78 @@ def schedule_interview(actor, application_id, interview_at, mode, location="", n
     application.status = INTERVIEW
     application.status_updated_at = timezone.now()
     application.save()
-    _sync_placement(application)
     return application
+
+
+# ---------------- Company: evaluating an intern ----------------
+
+EVALUATION_FIELDS = (*Evaluation.RATING_FIELDS, "comments", "would_hire")
+
+
+def can_evaluate(company_user, application):
+    """A company evaluates its own approved placements, once."""
+    return (application.listing.company_id == company_user.pk
+            and application.status == ACCEPTED
+            and application.placement_status == InternshipApplication.PLACEMENT_APPROVED
+            and application.evaluation_or_none is None)
+
+
+@transaction.atomic
+def submit_evaluation(company_user, application_id, data):
+    """The company evaluates an intern on one of its own approved placements.
+    One evaluation per placement; it can't be edited or deleted afterwards."""
+    require_role(company_user, Roles.COMPANY_REP)
+    application = (
+        InternshipApplication.objects.select_for_update()
+        .filter(pk=application_id, listing__company=company_user)
+        .first()
+    )
+    if application is None:
+        raise PermissionDenied("You can only evaluate interns on your own internships.")
+    if (application.status != ACCEPTED
+            or application.placement_status != InternshipApplication.PLACEMENT_APPROVED):
+        raise ValidationError("You can evaluate an intern once the coordinator has approved the placement.")
+    already = ValidationError("You already evaluated this intern. An evaluation can't be changed.")
+    if Evaluation.objects.filter(application=application).exists():
+        raise already
+
+    values = {name: data.get(name) for name in EVALUATION_FIELDS}
+    for name in Evaluation.RATING_FIELDS:
+        if values[name] not in (1, 2, 3, 4, 5):
+            raise ValidationError("Rate every item from 1 to 5.")
+    if values["would_hire"] not in (True, False):
+        raise ValidationError("Say whether you would hire this student.")
+    values["comments"] = (values["comments"] or "").strip()
+    if not values["comments"]:
+        raise ValidationError("Add a few comments about the intern.")
+    try:
+        with transaction.atomic():
+            return Evaluation.objects.create(application=application, **values)
+    except IntegrityError:          # two submissions at the same moment
+        raise already
+
+
+def evaluation_visible_to(user, application_id):
+    """The evaluation of a placement, if this user may read it: the company that
+    wrote it, the coordinator, or the student once the placement is Completed."""
+    evaluation = (
+        Evaluation.objects
+        .select_related("application", "application__listing", "application__listing__company",
+                        "application__student", "application__student__user")
+        .filter(application_id=application_id)
+        .first()
+    )
+    if evaluation is None or not (user.is_authenticated and user.is_active):
+        return None
+    application = evaluation.application
+    if user.is_superuser or user.role == Roles.COORDINATOR:
+        return evaluation
+    if user.role == Roles.COMPANY_REP and application.listing.company_id == user.pk:
+        return evaluation
+    if (user.role == Roles.STUDENT and application.student.user_id == user.pk
+            and application.placement_status == InternshipApplication.PLACEMENT_COMPLETED):
+        return evaluation
+    return None
 
 
 # ---------------- Student ----------------

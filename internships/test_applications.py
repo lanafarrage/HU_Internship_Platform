@@ -6,10 +6,9 @@ from django.urls import reverse
 
 from accounts.factories import make_application, make_company, make_internship, make_student, make_user
 from accounts.models import Roles
-from documents.models import Placement
+from coordinator import services as coordinator_services
 from internships import services
 from internships.models import InternshipApplication
-from placements import services as placement_services
 
 
 @override_settings(MAPS_ENABLED=False)
@@ -68,33 +67,32 @@ class CompanyApplicantReviewTests(TestCase):
         with self.assertRaises(ValidationError):
             services.change_application_status(self.acme, self.app.pk, "Withdrawn")
 
-    def test_accepting_proposes_a_placement_and_undo_removes_it(self):
+    def test_accepting_sends_the_placement_to_the_coordinator_and_undo_takes_it_back(self):
         services.change_application_status(self.acme, self.app.pk, "Accepted")
-        placement = Placement.objects.get(application=self.app)
-        self.assertEqual(placement.status, Placement.Status.PROPOSED)
-        self.assertEqual(placement.student, self.student)
-        self.assertEqual(placement.internship, self.listing)
+        self.app.refresh_from_db()
+        self.assertTrue(self.app.is_placement)
+        self.assertEqual(self.app.placement_status, InternshipApplication.PLACEMENT_PENDING)
+        self.assertEqual(self.app.placement_label, "Awaiting coordinator approval")
 
         services.change_application_status(self.acme, self.app.pk, "Pending")
-        self.assertFalse(Placement.objects.filter(application=self.app).exists())
+        self.app.refresh_from_db()
+        self.assertFalse(self.app.is_placement)
 
     def test_status_is_locked_once_coordinator_approves(self):
         services.change_application_status(self.acme, self.app.pk, "Accepted")
-        coordinator = make_user(Roles.COORDINATOR)
-        placement = Placement.objects.get(application=self.app)
-        placement_services.decide_placement(coordinator, placement.pk, Placement.Status.APPROVED)
-        with self.assertRaises(ValidationError):
-            services.change_application_status(self.acme, self.app.pk, "Rejected")
+        coordinator_services.approve_placement(make_user(Roles.COORDINATOR), self.app.pk)
+        for status in ("Rejected", "Pending", "Interview"):
+            with self.assertRaises(ValidationError):
+                services.change_application_status(self.acme, self.app.pk, status)
 
-    def test_reaccepting_after_coordinator_rejection_sends_it_back_for_review(self):
+    def test_status_is_locked_once_coordinator_rejects(self):
         services.change_application_status(self.acme, self.app.pk, "Accepted")
-        coordinator = make_user(Roles.COORDINATOR)
-        placement = Placement.objects.get(application=self.app)
-        placement_services.decide_placement(coordinator, placement.pk, Placement.Status.REJECTED, "No credit")
-        services.change_application_status(self.acme, self.app.pk, "Pending")
-        self.assertFalse(Placement.objects.filter(application=self.app).exists())
-        services.change_application_status(self.acme, self.app.pk, "Accepted")
-        self.assertEqual(Placement.objects.get(application=self.app).status, Placement.Status.PROPOSED)
+        coordinator_services.reject_placement(make_user(Roles.COORDINATOR), self.app.pk, "No credit")
+        with self.assertRaises(ValidationError):
+            services.change_application_status(self.acme, self.app.pk, "Pending")
+        self.app.refresh_from_db()
+        self.assertEqual(self.app.status, "Accepted")
+        self.assertEqual(self.app.placement_status, InternshipApplication.PLACEMENT_REJECTED)
 
     def test_withdrawn_application_cannot_be_changed_by_company(self):
         services.withdraw_application(self.student, self.app.pk)

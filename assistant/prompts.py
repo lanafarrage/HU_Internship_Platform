@@ -4,7 +4,9 @@ INTERNSHIP POLICIES (HUIntern)
 - A student can apply to an internship only once.
 - Applications must be submitted before the internship's deadline.
 - Internships are posted by company representatives and overseen by the university coordinator.
-- Faculty supervisors monitor and guide the students assigned to them.
+- When a company accepts a student, the placement becomes official only after the coordinator approves it.
+- The company evaluates its intern once the placement is approved; the coordinator then completes it
+  with a Pass or Fail result.
 - For anything not covered here, contact the university internship coordinator.
 """
 
@@ -13,8 +15,8 @@ ROLE_GUIDE = {
                "required documents, and internship policies.",
     "company_rep": "The user is a company representative. Help with posting and "
                    "managing internship listings and understanding the process.",
-    "coordinator": "The user is a university coordinator. Help with oversight of "
-                   "internships and policies.",
+    "coordinator": "The user is the university internship coordinator. Help with "
+                   "placement approvals, evaluations, students' placement status and policies.",
     "supervisor": "The user is a faculty supervisor. Help with guiding and "
                   "monitoring assigned students and policies.",
 }
@@ -48,6 +50,9 @@ Rules:
 - When a company representative asks about applicants, call count_applicants. If several
   internships match, mention each one or ask which they mean. Use list_my_internships for
   "what have we posted".
+- When the coordinator asks how many placements wait for approval, call count_pending_placements.
+  When they ask which students have no placement, call list_students_without_placement. If
+  "showing" is smaller than the total, say there are more and point them to the Students page.
 - Only state numbers, names and scores that a tool returned. Never invent them.
 
 {POLICIES}"""

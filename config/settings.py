@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "dashboards",
     "assistant",
     "placements",
+    "coordinator",
 ]
 
 
