@@ -1,0 +1,44 @@
+{% extends "portal_base.html" %}
+{% block title %}Evaluate {{ a.student.full_name }}{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Evaluate {{ a.student.full_name }}</h2>
+    <p>{{ a.listing.title }} · approved placement</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <p class="muted">Rate each item from 1 (poor) to 5 (excellent). You can submit this evaluation once, and it can't be changed afterwards. The coordinator reads it to complete the placement, and the student can read it once the placement is completed.</p>
+  <form method="post" class="pt-form">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="pt-msg error">{{ error }}</div>{% endfor %}
+    {% for field in form.rating_fields %}
+      <fieldset class="field" style="border:0;padding:0;margin:0 0 14px">
+        <legend style="font-weight:600;margin-bottom:6px">{{ field.label }} *</legend>
+        <div class="pt-rating-scale">
+          {% for radio in field %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+        </div>
+        {% for error in field.errors %}<div class="error">{{ error }}</div>{% endfor %}
+      </fieldset>
+    {% endfor %}
+    <div class="field">
+      <label for="{{ form.comments.id_for_label }}">{{ form.comments.label }} *</label>{{ form.comments }}
+      {% for error in form.comments.errors %}<div class="error">{{ error }}</div>{% endfor %}
+    </div>
+    <fieldset class="field" style="border:0;padding:0;margin:0 0 14px">
+      <legend style="font-weight:600;margin-bottom:6px">{{ form.would_hire.label }} *</legend>
+      <div class="ev-radio-row">
+        {% for radio in form.would_hire %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+      </div>
+      {% for error in form.would_hire.errors %}<div class="error">{{ error }}</div>{% endfor %}
+    </fieldset>
+    <div class="btn-row">
+      <button class="btn" type="submit">Submit evaluation</button>
+      <a class="btn btn-ghost" href="{% url 'listing_applicants' a.listing.public_id %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

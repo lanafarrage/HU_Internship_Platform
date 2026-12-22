@@ -15,24 +15,51 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
+import posixpath
+from pathlib import Path
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.contrib import admin
-from django.conf.urls.static import static
+from django.http import Http404
 from django.urls import include, path
-from django.views.generic import RedirectView,TemplateView
+from django.views.generic import TemplateView
+from django.views.static import serve
+
+from accounts.views import CustomLoginView
 
 
 urlpatterns = [
     path('', TemplateView.as_view(template_name='welcome.html'), name='welcome'),
+    path("help/", TemplateView.as_view(template_name="help.html"), name="help"),
+    path("privacy/", TemplateView.as_view(template_name="privacy.html"), name="privacy"),
     path("admin/", admin.site.urls),
     path("api/", include("profiles.urls")),
+    path("api-auth/login/", CustomLoginView.as_view()),
     path("api-auth/", include("rest_framework.urls")),
     path("api/", include("documents.urls")),
     path("accounts/", include("accounts.urls")),
     path("dashboard/", include("dashboards.urls")),
     path("internships/", include("internships.urls")),
     path("assistant/", include("assistant.urls")),
+    path("coordinator/", include("coordinator.urls")),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+def development_media(request, path):
+    normalized = posixpath.normpath(path.replace(chr(92), "/"))
+    directory, _, _ = normalized.partition("/")
+    if directory not in {"profile_pictures", "certification"}:
+        raise Http404
+    root = Path(settings.MEDIA_ROOT).resolve()
+    try:
+        resolved = (root / normalized).resolve()
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise Http404 from exc
+    if not resolved.is_relative_to(root / directory):
+        raise Http404
+    return serve(request, normalized, document_root=root)
+
+
+if settings.DEBUG and settings.MEDIA_URL and not urlsplit(settings.MEDIA_URL).netloc:
+    urlpatterns += [path(settings.MEDIA_URL.lstrip("/") + "<path:path>", development_media)]

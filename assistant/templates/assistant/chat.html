@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% load static %}
 {% block title %}Assistant | HUIntern{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'assistant/css/chat.css' %}">{% endblock %}
@@ -12,10 +12,10 @@
 
   <div class="chat-log" id="chat-log" aria-live="polite">
     {% for m in history %}
-      <div class="msg msg-{{ m.role }}">{{ m.content }}</div>
+      <div class="msg msg-{{ m.role }}">{{ m.content }}{% if m.action_url %} <a href="{{ m.action_url }}">Review</a>{% endif %}</div>
     {% empty %}
       <div class="msg msg-assistant">
-        Hi {{ user.first_name|default:user.username }}! Ask me about internships, applications, or our policies.
+        Hi {{ user.display_name }}! Ask me about internships, applications, or our policies.
       </div>
     {% endfor %}
   </div>

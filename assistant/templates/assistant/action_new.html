@@ -1,0 +1,59 @@
+{% extends "portal_base.html" %}
+{% block title %}AI Agent{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2><span class="pt-ai-badge">AI</span> Ask the agent to act for you</h2>
+    <p>
+      {% if user.role == "company_rep" %}Describe what to do with your listings or applicants. Rank applicants by skills, update application statuses, or close or delete listings.
+      {% else %}Describe what to do with your applications. Apply to internships based on fit or distance, withdraw applications, or archive finished ones.{% endif %}
+      Review and confirm every change before it takes effect.
+    </p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  {% if error %}<div class="pt-msg error">{{ error }}</div>{% endif %}
+  <form method="post" class="pt-form">
+    {% csrf_token %}
+    <div class="field">
+      <label for="instruction">What would you like to do?</label>
+      <textarea id="instruction" name="instruction" rows="3" maxlength="500" required placeholder="{{ examples.0 }}">{{ instruction }}</textarea>
+    </div>
+    <button class="btn" type="submit"><span class="material-symbols-outlined">auto_awesome</span>Preview changes</button>
+  </form>
+  <p class="muted small" style="margin-top:14px">Examples:</p>
+  <ul class="pt-chips">
+    {% for e in examples %}<li class="pt-chip">{{ e }}</li>{% endfor %}
+  </ul>
+  <a class="btn btn-ghost btn-sm" href="{% url 'assistant:help' %}">Ask a question</a>
+</section>
+
+<section class="pt-panel">
+  <h3>Recent AI Agent</h3>
+  <div class="pt-rule"></div>
+  <ul class="pt-list">
+    {% for a in history %}
+    <li class="pt-row">
+      <div class="pt-row-main">
+        <a href="{% url 'assistant:action_detail' a.pk %}"><strong>{{ a.get_kind_display }}</strong></a>
+        <span class="muted">“{{ a.instruction|truncatechars:80 }}” · {{ a.created_at|date:"M j, H:i" }}</span>
+      </div>
+      <span class="pill pill-{{ a.status }}">{{ a.get_status_display }}</span>
+      {% if a.can_undo %}<a class="btn btn-secondary btn-sm" href="{% url 'assistant:action_undo' a.pk %}" aria-label="Undo {{ a.get_kind_display }}">Undo</a>{% endif %}
+    </li>
+    {% empty %}
+    <li class="pt-empty">None yet.</li>
+    {% endfor %}
+  </ul>
+  {% if history.has_other_pages %}
+  <nav class="btn-row" aria-label="Action history pages" style="margin-top:16px">
+    {% if history.has_previous %}<a class="btn btn-secondary btn-sm" href="?page={{ history.previous_page_number }}">Previous</a>{% endif %}
+    <span class="muted small">Page {{ history.number }} of {{ history.paginator.num_pages }}</span>
+    {% if history.has_next %}<a class="btn btn-secondary btn-sm" href="?page={{ history.next_page_number }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

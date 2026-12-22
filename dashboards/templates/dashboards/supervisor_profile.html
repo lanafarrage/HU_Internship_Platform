@@ -1,0 +1,13 @@
+{% extends "portal_base.html" %}
+{% block title %}My profile{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+{% block content %}
+<div class="pt-page-head"><h2>My profile</h2></div>
+<section class="pt-panel">
+  <dl>
+    <dt>Name</dt><dd>{{ user.display_name }}</dd>
+    <dt>Email</dt><dd>{{ user.email|default:"Not set" }}</dd>
+    <dt>Role</dt><dd>{{ user.get_role_display }}</dd>
+  </dl>
+</section>
+{% endblock %}

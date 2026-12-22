@@ -1,0 +1,121 @@
+{% extends "portal_base.html" %}
+{% block title %}Placement: {{ a.student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{{ a.student.full_name }}</h2>
+    <p>{{ a.listing.title }} at {{ a.listing.company.company_name|default:a.listing.company.username }}</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill pill-{{ a.placement_status }}">{{ a.get_placement_status_display }}</span>
+  {% if a.final_result %}<span class="pill pill-{{ a.final_result }}">{{ a.final_result }}</span>{% endif %}
+</div>
+
+{% for other in a.placed_elsewhere %}
+  <div class="pt-msg warning">{{ a.student.full_name }} already has an {{ other.placement_status|lower }} placement: <a href="{% url 'coordinator:placement_detail' other.pk %}">{{ other.listing.title }} at {{ other.listing.company.company_name|default:other.listing.company.username }}</a>.</div>
+{% endfor %}
+
+<div class="pt-grid pt-grid-2">
+  <div class="pt-col">
+    <section class="pt-panel">
+      <div class="pt-panel-head">
+        <h3>Student</h3>
+        <a class="btn btn-ghost btn-sm" href="{% url 'coordinator:student_detail' a.student.user_id %}">Full student page</a>
+      </div>
+      <div class="pt-rule"></div>
+      <dl class="pt-dl">
+        <dt>Name</dt><dd>{{ profile.full_name }}</dd>
+        <dt>Email</dt><dd>{{ profile.user.email }}</dd>
+        {% if profile.major %}<dt>Major</dt><dd>{{ profile.major }}</dd>{% endif %}
+        {% if profile.year_of_study %}<dt>Year</dt><dd>{{ profile.get_year_of_study_display }}</dd>{% endif %}
+        {% if profile.phone_number %}<dt>Phone</dt><dd>{{ profile.phone_number }}</dd>{% endif %}
+        <dt>Skill match</dt>
+        <dd>{% if a.alignment.score is not None %}{{ a.alignment.score }}% of the required skills{% else %}<span class="muted">The listing names no required skills</span>{% endif %}</dd>
+        <dt>CV</dt>
+        <dd>{% if a.cv %}<a href="{% url 'application_cv' a.pk %}" target="_blank" rel="noopener">CV sent with this application</a>{% else %}<span class="muted">No CV was sent</span>{% endif %}</dd>
+      </dl>
+      {% if profile.about_me %}<p class="pt-text">{{ profile.about_me }}</p>{% endif %}
+      <h4>Skills</h4>
+      <ul class="pt-chips">
+        {% for ss in skills %}
+          <li class="pt-chip {% if ss.skill.name in a.alignment.matched %}good{% endif %}">{{ ss.skill.name }}{% if ss.level %} · {{ ss.level }}{% endif %}</li>
+        {% empty %}
+          <li class="muted">No skills listed.</li>
+        {% endfor %}
+      </ul>
+      {% if a.alignment.missing %}<p class="small muted">Missing: {{ a.alignment.missing|join:", " }}</p>{% endif %}
+    </section>
+
+    <section class="pt-panel">
+      <h3>Cover letter</h3>
+      <div class="pt-rule"></div>
+      {% if a.cover_letter %}<p class="pt-text">{{ a.cover_letter }}</p>{% else %}<p class="pt-empty">No cover letter.</p>{% endif %}
+    </section>
+
+    <section class="pt-panel">
+      <h3>Internship</h3>
+      <div class="pt-rule"></div>
+      <dl class="pt-dl">
+        <dt>Title</dt><dd>{{ a.listing.title }}</dd>
+        <dt>Company</dt><dd>{{ a.listing.company.company_name|default:a.listing.company.username }} ({{ a.listing.company.email }})</dd>
+        {% if a.listing.category %}<dt>Category</dt><dd>{{ a.listing.category }}</dd>{% endif %}
+        <dt>Location</dt><dd>{{ a.listing.location }}{% if a.listing.workplace_address %} · {{ a.listing.workplace_address }}{% endif %}</dd>
+        {% if a.listing.duration %}<dt>Duration</dt><dd>{{ a.listing.duration }}</dd>{% endif %}
+        <dt>Deadline</dt><dd>{{ a.listing.deadline|date:"M j, Y" }}</dd>
+        <dt>Required skills</dt><dd>{{ a.listing.required_skills|default:"None listed" }}</dd>
+      </dl>
+      <details style="margin-top:14px">
+        <summary class="muted">Description</summary>
+        <p class="pt-text">{{ a.listing.description }}</p>
+      </details>
+    </section>
+
+    <section class="pt-panel">
+      <h3>Evaluation</h3>
+      <div class="pt-rule"></div>
+      {% if evaluation %}
+        {% include "internships/includes/evaluation_summary.html" %}
+      {% elif a.placement_status == "Approved" %}
+        <p class="pt-empty">The company hasn't submitted its evaluation yet.</p>
+      {% else %}
+        <p class="pt-empty">The company can evaluate the student once the placement is approved.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="pt-col">
+    <section class="pt-panel">
+      <h3>Decision</h3>
+      <div class="pt-rule"></div>
+      {% if can_decide %}
+        <p class="muted small">Approving makes the placement official. Either way, the company can no longer change this application.</p>
+        {% include "coordinator/includes/decision_buttons.html" with a=a next_url=request.get_full_path %}
+      {% elif can_complete %}
+        <p class="muted small">The company's evaluation is in. Complete the placement with a final result.</p>
+        {% include "coordinator/includes/complete_form.html" %}
+      {% elif a.placement_status == "Approved" %}
+        <p class="pt-empty">Approved. You can complete it once the company submits its evaluation.</p>
+      {% elif a.placement_status == "Rejected" %}
+        <p class="pt-empty">Rejected. The decision is final.</p>
+      {% else %}
+        <p class="pt-empty">Completed: {{ a.get_final_result_display }}.</p>
+      {% endif %}
+    </section>
+
+    <section class="pt-panel">
+      <h3>History</h3>
+      <div class="pt-rule"></div>
+      <ol class="pt-history">
+        {% for when, text, note in history %}
+          <li>
+            {% if when %}<time datetime="{{ when|date:'c' }}">{{ when|date:"M j, Y, H:i" }}</time>{% endif %}
+            <strong>{{ text }}</strong>
+            {% if note %}<div class="pt-text small">{{ note }}</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </aside>
+</div>
+{% endblock %}

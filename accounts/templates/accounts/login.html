@@ -14,7 +14,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- External CSS -->
-     <link rel="stylesheet" href="{% static 'accounts/css/login.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/css/login.css' %}">
+    <script src="{% static 'js/session-guard.js' %}"></script>
 </head>
 
 <body>
@@ -23,7 +24,7 @@
     <header class="top-bar">
 
         <!-- Back Navigation Link -->
-        <a class="back-navigation" data-purpose="back-navigation" href="javascript:history.back()">
+        <a class="back-navigation" data-purpose="back-navigation" href="{% url 'welcome' %}">
 
             <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
@@ -64,7 +65,7 @@
             {% endif %}
             
             <!-- Login Form -->
-            <form action="{% url 'accounts:login' %}" class="login-form" data-purpose="login-form" method="POST">
+            <form action="{% url 'accounts:login' %}" class="login-form" autocomplete="on" data-purpose="login-form" method="POST">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ next }}">
 
@@ -84,6 +85,9 @@
                         type="text"
                         placeholder="e.g. 2310052"
                         value="{{ form.username.value|default:'' }}"
+                        autocomplete="username"
+                        autocapitalize="none"
+                        maxlength="150"
                         required
                     >
 
@@ -102,6 +106,7 @@
                         name="password"
                         type="password"
                         placeholder="**********"
+                        autocomplete="current-password"
                         required
                     >
 

@@ -1,0 +1,40 @@
+{# Approve / reject one pending placement. Needs: a (application), next_url #}
+<div class="btn-row">
+  <button type="button" class="btn btn-sm btn-success" onclick="document.getElementById('approve-{{ a.pk }}').showModal()">Approve</button>
+  <button type="button" class="btn btn-sm btn-danger" onclick="document.getElementById('reject-{{ a.pk }}').showModal()">Reject</button>
+</div>
+
+<dialog class="ap-dialog" id="approve-{{ a.pk }}" aria-labelledby="approve-title-{{ a.pk }}">
+  <form method="post" action="{% url 'coordinator:approve' a.pk %}" class="pt-form">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+    <h3 id="approve-title-{{ a.pk }}">Approve this placement?</h3>
+    <p class="muted small">{{ a.student.full_name }} · {{ a.listing.title }} at {{ a.listing.company.company_name|default:a.listing.company.username }}</p>
+    {% for other in a.placed_elsewhere %}
+      <p class="pt-callout warn small">{{ a.student.full_name }} already has an {{ other.placement_status|lower }} placement: {{ other.listing.title }} at {{ other.listing.company.company_name|default:other.listing.company.username }}. You can still approve this one.</p>
+    {% endfor %}
+    <div class="field">
+      <label for="note-{{ a.pk }}">Note (optional)</label>
+      <textarea id="note-{{ a.pk }}" name="note" rows="3" maxlength="2000" placeholder="e.g. Meets the credit requirements."></textarea>
+    </div>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-sm">Approve placement</button>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="ap-dialog" id="reject-{{ a.pk }}" aria-labelledby="reject-title-{{ a.pk }}">
+  <form method="post" action="{% url 'coordinator:reject' a.pk %}" class="pt-form">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+    <h3 id="reject-title-{{ a.pk }}">Reject this placement?</h3>
+    <p class="muted small">{{ a.student.full_name }} · {{ a.listing.title }} at {{ a.listing.company.company_name|default:a.listing.company.username }}. The decision is final: the company can no longer change this application.</p>
+    <div class="field">
+      <label for="reason-{{ a.pk }}">Reason (required, the student will see it)</label>
+      <textarea id="reason-{{ a.pk }}" name="reason" rows="3" maxlength="2000" required placeholder="Why is this placement rejected?"></textarea>
+    </div>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-sm btn-danger">Reject placement</button>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()">Cancel</button>
+    </div>
+  </form>
+</dialog>

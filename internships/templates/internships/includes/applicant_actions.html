@@ -1,0 +1,61 @@
+{# Company decision buttons for one application. Needs: a (application), form (InterviewForm), next_url #}
+{% if a.status == "Withdrawn" %}
+  <span class="muted small">Withdrawn by the student</span>
+{% elif a.placement_decided %}
+{# The coordinator decided: final for the company #}
+<div class="ap-actions">
+  <span class="pt-locked" title="The coordinator's decision is final"><span class="material-symbols-outlined">lock</span>{{ a.placement_label }}</span>
+  {% if a.evaluation_or_none %}
+    <a class="btn btn-sm btn-secondary" href="{% url 'placement_evaluation' a.pk %}">View evaluation</a>
+  {% elif a.placement_status == "Approved" %}
+    <a class="btn btn-sm" href="{% url 'evaluate_placement' a.pk %}">Evaluate</a>
+  {% endif %}
+</div>
+{% else %}
+<div class="ap-actions">
+  {% if a.status != "Accepted" %}
+  <form method="post" action="{% url 'update_application_status' a.pk %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+    <input type="hidden" name="status" value="Accepted">
+    <button type="submit" class="btn btn-sm btn-success" title="Accept now{% if a.status == 'Pending' %}, without an interview{% endif %}">Accept</button>
+  </form>
+  {% endif %}
+  {% if a.status != "Rejected" %}
+  <form method="post" action="{% url 'update_application_status' a.pk %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+    <input type="hidden" name="status" value="Rejected">
+    <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+  </form>
+  {% endif %}
+  {% if a.status == "Pending" or a.status == "Interview" %}
+  <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('iv-dialog-{{ a.pk }}').showModal()">{% if a.status == "Interview" %}Reschedule{% else %}Interview first{% endif %}</button>
+  <dialog class="ap-dialog" id="iv-dialog-{{ a.pk }}" aria-labelledby="iv-title-{{ a.pk }}">
+    <form method="post" action="{% url 'schedule_interview' a.pk %}" class="pt-form">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+      <h3 id="iv-title-{{ a.pk }}">{% if a.status == "Interview" %}Move the interview with{% else %}Interview{% endif %} {{ a.student.full_name }}</h3>
+      <p class="muted small">{{ a.listing.title }} · The student sees the slot on their applications page. You decide (accept or reject) after the interview.</p>
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+      <div class="btn-row">
+        <button type="submit" class="btn btn-sm">{% if a.status == "Interview" %}Move interview{% else %}Schedule interview{% endif %}</button>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+  {% if a.status != "Pending" %}
+  <form method="post" action="{% url 'update_application_status' a.pk %}" {% if a.status == "Interview" %}onsubmit="return confirm('Cancel the interview and move this applicant back to pending?');"{% endif %}>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next_url }}">
+    <input type="hidden" name="status" value="Pending">
+    <button type="submit" class="btn btn-sm btn-ghost" title="Back to pending">Undo</button>
+  </form>
+  {% endif %}
+  {% if a.status == "Accepted" %}
+    <span class="pt-locked" title="The coordinator approves the placement before it becomes official"><span class="material-symbols-outlined">hourglass_top</span>{{ a.placement_label }}</span>
+  {% endif %}
+</div>
+{% endif %}

@@ -1,44 +1,92 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>My Applications</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
-        .header { background: #e0f2fe; padding: 45px 40px; display: flex; align-items: center; }
-        .back-btn { text-decoration: none; color: #0284c7; font-weight: 600; padding: 8px 16px; background: white; border-radius: 8px; }
-        .header h1 { flex-grow: 1; text-align: center; margin: 0; font-size: 30px; color: #0f172a; }
-        .content { max-width: 1000px; margin: 30px auto; padding: 0 20px 60px; }
-        .card { background: white; padding: 24px; margin-bottom: 20px; border-radius: 12px; border: 1px solid #e2e8f0; }
-        .card-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-        .card h3 { margin: 0; font-size: 20px; }
-        .status { font-weight: 700; padding: 6px 14px; border-radius: 20px; background: #fef9c3; color: #854d0e; }
-        .status-Accepted { background: #dcfce7; color: #166534; }
-        .status-Rejected { background: #fee2e2; color: #991b1b; }
-        .meta { margin: 12px 0; color: #64748b; font-size: 14px; }
-        .empty { text-align: center; color: #64748b; padding: 40px 0; }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <a href="{% url 'browse_internships' %}" class="back-btn">&larr; Browse</a>
-        <h1>My applications</h1>
-    </div>
-    <div class="content">
-        {% for a in applications %}
-            <div class="card">
-                <div class="card-top">
-                    <h3>{{ a.listing.title }}</h3>
-                    <span class="status status-{{ a.status }}">{{ a.status }}</span>
-                </div>
-                <div class="meta">
-                    🏢 {{ a.listing.company.company_name|default:a.listing.company.username }} ·
-                    📍 {{ a.listing.location }} · Applied {{ a.applied_at|date:"M j, Y" }}
-                </div>
+{% extends "portal_base.html" %}
+{% block title %}My applications{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{% if show_archived %}Archived applications{% else %}My applications{% endif %}</h2>
+    <p>Statuses update as soon as the company reviews your application. When a company accepts you, the internship coordinator approves the placement.</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <div class="btn-row">
+    {% if show_archived %}
+      <a class="btn btn-secondary" href="{% url 'my_applications' %}">← Back to my applications</a>
+    {% else %}
+      <a class="btn btn-ghost" href="?archived=1">Archived</a>
+      <a class="btn btn-secondary" href="{% url 'assistant:action_new' %}"><span class="material-symbols-outlined">auto_awesome</span>Ask AI to tidy up</a>
+      <a class="btn" href="{% url 'browse_internships' %}">Browse internships</a>
+    {% endif %}
+  </div>
+</div>
+
+<section class="pt-panel">
+  <ul class="pt-list">
+    {% for a in applications %}
+    <li class="pt-row">
+      <div class="pt-row-main">
+        <strong>{{ a.listing.title }}</strong>
+        {% if a.listing.removed_at %}<span class="muted">Listing removed by company</span>{% endif %}
+        <span class="muted">
+          {{ a.listing.company.company_name|default:a.listing.company.username }} · {{ a.listing.location }} · Applied {{ a.applied_at|date:"M j, Y" }}
+          {% if a.status_updated_at %} · Updated {{ a.status_updated_at|date:"M j" }}{% endif %}
+        </span>
+        {% if a.status == "Interview" and a.interview_at %}
+          <div class="ap-interview">
+            <span class="material-symbols-outlined">event</span>
+            <div>
+              <strong>Interview invitation: {{ a.interview_at|date:"l j F Y, H:i" }}</strong>
+              {{ a.get_interview_mode_display }}{% if a.interview_location %} ·
+                {% if a.interview_location|slice:":4" == "http" %}<a href="{{ a.interview_location }}" target="_blank" rel="noopener noreferrer">{{ a.interview_location }}</a>{% else %}{{ a.interview_location }}{% endif %}
+              {% endif %}
+              {% if a.interview_notes %}<div class="muted">{{ a.interview_notes }}</div>{% endif %}
+              <div class="muted">Can't make it? Contact {{ a.listing.company.email }}.</div>
             </div>
-        {% empty %}
-            <p class="empty">You haven't applied to anything yet.</p>
-        {% endfor %}
-    </div>
-</body>
-</html>
+          </div>
+        {% endif %}
+        {% if a.cv %}<a class="ap-cv" href="{% url 'application_cv' a.pk %}" target="_blank" rel="noopener"><span class="material-symbols-outlined">description</span>CV sent with this application</a>{% endif %}
+        {% if a.is_placement and a.placement_status == "Rejected" and a.placement_note %}
+          <div class="pt-callout warn small" style="margin-top:6px"><strong>Coordinator's reason:</strong> <span class="pt-text">{{ a.placement_note }}</span></div>
+        {% elif a.is_placement and a.placement_status == "Approved" %}
+          <div class="small" style="margin-top:6px">Your placement is official.{% if a.placement_note %} Coordinator's note: {{ a.placement_note }}{% endif %}</div>
+        {% elif a.is_placement and a.placement_status == "Completed" %}
+          <div class="small" style="margin-top:6px">
+            Final result: <strong>{{ a.get_final_result_display }}</strong>{% if a.final_comment %} · {{ a.final_comment }}{% endif %}
+            {% if a.evaluation_or_none %} · <a href="{% url 'placement_evaluation' a.pk %}">Read the company's evaluation</a>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+      {% if a.is_placement %}
+        {% if a.placement_status == "Pending" %}
+          <span class="pill pill-Accepted">Accepted</span><span class="pill pill-Pending">Awaiting coordinator approval</span>
+        {% else %}
+          <span class="pill pill-{{ a.placement_status }}">{{ a.placement_label }}</span>
+        {% endif %}
+      {% else %}
+        <span class="pill pill-{{ a.status }}">{{ a.get_status_display }}</span>
+      {% endif %}
+      <div class="btn-row">
+        {% if a.can_reapply %}<a class="btn btn-sm" href="{% url 'apply_internship' a.listing.public_id %}">Reapply</a>{% endif %}
+        {% if show_archived %}
+          <form method="post" action="{% url 'unarchive_application' a.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-ghost" type="submit">Unarchive</button>
+          </form>
+        {% elif a.status in withdrawable %}
+          <form method="post" action="{% url 'withdraw_application' a.pk %}" onsubmit="return confirm('Withdraw your application to {{ a.listing.title|escapejs }}? The company will no longer review it.');">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-danger" type="submit">Withdraw</button>
+          </form>
+        {% elif a.status in archivable %}
+          <form method="post" action="{% url 'archive_application' a.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-ghost" type="submit">Archive</button>
+          </form>
+        {% endif %}
+      </div>
+    </li>
+    {% empty %}
+    <li class="pt-empty">{% if show_archived %}Nothing archived.{% else %}You haven't applied to anything yet.{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

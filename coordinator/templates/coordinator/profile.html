@@ -1,0 +1,44 @@
+{% extends "portal_base.html" %}
+{% block title %}My profile{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>My profile</h2>
+    <p>How students and companies can reach the internship coordinator.</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <form method="post" class="pt-form" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label>Role</label>
+      <p class="pt-readonly" style="margin:0"><span class="material-symbols-outlined">lock</span>{{ account.get_role_display }} (set by the administrator)</p>
+    </div>
+    <div class="pt-form-row">
+      {% for field in form %}
+        {% if forloop.counter <= 2 %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}
+          {% for error in field.errors %}<div class="error">{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% for field in form %}
+      {% if forloop.counter > 2 %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}
+        {% for error in field.errors %}<div class="error">{{ error }}</div>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+    <div class="btn-row">
+      <button class="btn" type="submit">Save</button>
+      <a class="btn btn-ghost" href="{% url 'dashboards:coordinator' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

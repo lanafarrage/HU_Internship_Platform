@@ -1,0 +1,65 @@
+{% extends "portal_base.html" %}
+{% block title %}Applicants{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'dashboards:company' %}">← Back to dashboard</a>
+    <h2>Applicants</h2>
+    <p>Applications to {{ user.company_name|default:"your company" }}'s internships. Accept a student straight away, or schedule an interview first. Accepting proposes a placement to the university coordinator.</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <a class="btn btn-secondary" href="{% url 'assistant:action_new' %}"><span class="material-symbols-outlined">auto_awesome</span>Ask AI to act on applicants</a>
+</div>
+
+<div class="pt-tabs">
+  <a class="pt-tab {% if not status %}is-active{% endif %}" href="?{% if listing_id %}listing={{ listing_id }}{% endif %}">All</a>
+  {% for s in statuses %}
+    <a class="pt-tab {% if status == s %}is-active{% endif %}" href="?status={{ s }}{% if listing_id %}&listing={{ listing_id }}{% endif %}">{{ s }}</a>
+  {% endfor %}
+  <form method="get" class="inline-form" style="margin-left:auto">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <select name="listing" onchange="this.form.submit()" aria-label="Filter by internship">
+      <option value="">All internships</option>
+      {% for l in listings %}<option value="{{ l.public_id }}" {% if l.public_id == listing_id %}selected{% endif %}>{{ l.title }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-sm" type="submit">Filter</button></noscript>
+  </form>
+</div>
+
+<section class="pt-panel">
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead>
+        <tr>
+          <th>Student</th><th>Major</th><th>Year of study</th><th>Email</th>
+          <th>Internship</th><th>Skill match</th><th>Applied</th><th>Status</th><th>Update status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in applications %}
+        <tr>
+          <td class="ap-person" style="min-width:200px">
+            <strong>{{ a.student.full_name }}</strong>
+            <span class="muted">ID {{ a.student.user.username }}</span>
+            {% include "internships/includes/interview_slot.html" with a=a %}
+            {% if a.cv %}<a class="ap-cv" href="{% url 'application_cv' a.pk %}" target="_blank" rel="noopener"><span class="material-symbols-outlined">description</span>CV</a>{% else %}<span class="muted small">No CV sent</span>{% endif %}
+            {% if a.cover_letter %}<details><summary class="muted small" style="cursor:pointer">Cover letter</summary><p class="pt-text small">{{ a.cover_letter }}</p></details>{% endif %}
+          </td>
+          <td>{{ a.student.major|default:"—" }}</td>
+          <td>{{ a.student.get_year_of_study_display|default:"—" }}</td>
+          <td class="ap-email"><a href="mailto:{{ a.student.user.email }}">{{ a.student.user.email }}</a></td>
+          <td><a href="{% url 'listing_applicants' a.listing.public_id %}">{{ a.listing.title }}</a></td>
+          <td style="min-width:150px">{% include "internships/includes/skill_match.html" with al=a.alignment %}</td>
+          <td class="muted">{{ a.applied_at|date:"M j, Y" }}</td>
+          <td><span class="pill pill-{{ a.status }}">{{ a.status }}</span> {% if a.is_placement %}<span class="pill pill-{{ a.placement_status }}">{% if a.placement_status == "Pending" %}Awaiting coordinator approval{% else %}{{ a.get_placement_status_display }}{% endif %}</span>{% endif %}</td>
+          <td>{% include "internships/includes/applicant_actions.html" with a=a form=a.interview_form next_url=request.get_full_path %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="pt-empty">No applications{% if status or listing_id %} match these filters{% else %} yet{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

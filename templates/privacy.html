@@ -1,0 +1,15 @@
+{% extends "portal_base.html" %}
+{% block title %}How HUIntern handles your data{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+{% block content %}
+<div class="pt-page-head"><h2>How HUIntern handles your data</h2></div>
+<section class="pt-panel">
+  <h3>Profiles and applications</h3>
+  <p>HUIntern uses account, profile, and application information to manage internships. When you apply, the company responsible for the listing can review your submitted application and attached CV. Coordinators can access records they use to manage placements. Placement documents are available to the student and authorized staff reviewers.</p>
+  <h3>AI and commute estimates</h3>
+  <p>AI features send the information needed for the feature to the configured AI provider. Fit checks and application drafts use listed skills and academic details. Drafting also uses notes you choose to send. Keep addresses, contact details, and other private information out of AI requests.</p>
+  <p>If maps are enabled, the mapping service receives your commute location when estimating travel. You can enter a neighborhood or city and leave the field blank when you do not need commute estimates.</p>
+  <h3>Account and placement questions</h3>
+  <p>Contact your university internship coordinator for help with your data or account. <a href="{% url 'help' %}#support">Get help</a>.</p>
+</section>
+{% endblock %}

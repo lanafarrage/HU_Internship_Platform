@@ -1,0 +1,49 @@
+{% extends "portal_base.html" %}
+{% block title %}Students{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Students</h2>
+    <p>Every student and where their placement stands. Student data is read-only here.</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <form method="get" class="inline-form" style="margin-bottom:14px">
+    <label class="sr-only" for="q">Search</label>
+    <input type="text" id="q" name="q" value="{{ query }}" placeholder="Name or email">
+    <label class="sr-only" for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any status</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      <optgroup label="Groups">
+        {% for value, label in groups %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </optgroup>
+    </select>
+    <button class="btn btn-sm" type="submit">Filter</button>
+    {% if query or status %}<a class="btn btn-sm btn-ghost" href="?">Clear</a>{% endif %}
+  </form>
+
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead><tr><th>Student</th><th>Email</th><th>Major</th><th>Applications</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><strong>{{ s.display_name }}</strong></td>
+          <td class="muted">{{ s.email }}</td>
+          <td>{{ s.profile.major|default:"—" }}</td>
+          <td>{{ s.n_applications }}</td>
+          <td><span class="pill pill-{{ s.placement_state }}">{{ s.status_label }}</span></td>
+          <td><a class="btn btn-sm btn-secondary" href="{% url 'coordinator:student_detail' s.pk %}">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="pt-empty">No students{% if query or status %} match these filters{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">{{ students|length }} student{{ students|length|pluralize }}</p>
+</section>
+{% endblock %}

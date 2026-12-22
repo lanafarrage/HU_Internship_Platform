@@ -835,7 +835,12 @@ button {
     }
 
     .panel-heading {
+        flex-wrap: wrap;
         align-items: flex-start;
+    }
+
+    .panel-heading .view-all-link {
+        white-space: normal;
     }
 
     .add-button {
@@ -904,4 +909,60 @@ button {
     .review-button {
         align-self: flex-end;
     }
+}
+
+/* ---- Sprint 2: applications on the dashboard ---- */
+
+.flash-message {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--panel-border);
+    border-radius: 12px;
+    background: var(--light-blue);
+    color: var(--deep-blue);
+    font-weight: 500;
+}
+.flash-message.success { border-color: #10b981; background: #ecfdf5; color: #065f46; }
+.flash-message.error { border-color: #ef4444; background: #fef2f2; color: #b42318; }
+
+.status-pill.status-Pending { background: #fef9c3; color: #854d0e; }
+.status-pill.status-Accepted { background: #dcfce7; color: #166534; }
+.status-pill.status-Rejected { background: #fee2e2; color: #991b1b; }
+.status-pill.status-Interview { background: #ede9fe; color: #5b21b6; }
+
+.cv-welcome { display: flex; align-items: center; gap: 16px; margin: 0 0 20px; }
+.cv-welcome h2 { margin: 0; font-size: 22px; }
+.cv-welcome .muted-text { margin: 4px 0 0; }
+.cv-avatar {
+    width: 48px; height: 48px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: var(--header-blue, #5ea8e4); color: #fff;
+    font-size: 20px; font-weight: 700;
+}
+.cv-match strong { color: #166534; }
+.cv-interview {
+    display: flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 6px 10px;
+    border-left: 4px solid #7c3aed; border-radius: 8px; background: #f5f3ff; color: #3b0764; font-size: 13px;
+}
+.cv-interview .material-symbols-outlined { font-size: 18px; color: #7c3aed; }
+
+.status-form { display: flex; align-items: center; gap: 8px; margin: 0; }
+.status-form select {
+    padding: 6px 10px;
+    border: 1.5px solid var(--panel-border);
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+}
+
+
+/* More nav links since Sprint 2: let them wrap instead of overflowing */
+.portal-nav {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 10px;
+}
+@media (max-width: 1280px) {
+    .portal-nav { gap: 10px 18px; }
 }

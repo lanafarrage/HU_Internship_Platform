@@ -1,0 +1,13 @@
+{% extends "portal_base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+{% block content %}
+<section class="pt-panel">
+  <h3>You don't have access to this page</h3>
+  <div class="pt-rule"></div>
+  <p>This page or action belongs to a different role{% if user.is_authenticated %} than your {{ user.get_role_display }} account{% endif %}, or to a record that isn't yours.</p>
+  <div class="btn-row">
+    <a class="btn" href="{% url 'accounts:site_home' %}">Go to my dashboard</a>
+  </div>
+</section>
+{% endblock %}

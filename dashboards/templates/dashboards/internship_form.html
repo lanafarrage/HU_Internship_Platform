@@ -9,19 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'dashboards/css/internship-form.css' %}">
+  <script src="{% static 'js/session-guard.js' %}"></script>
+  {% include "includes/portal_nav_assets.html" %}
 </head>
 <body>
-    <header class="site-header">
-        <div class="header-inner">
-            <div class="brand">
-                <div class="brand-copy">
-                    <h1>{{ page_title }}</h1>
-                    <p>{{ user.company_name|default:"Company representative" }}</p>
-                </div>
-            </div>
-            <a class="nav-link" href="{% url 'dashboards:company' %}">Back to dashboard</a>
-        </div>
-    </header>
+    {% include "includes/portal_nav.html" %}
     <main class="dashboard-main">
         <div class="dashboard-container form-container">
             <section class="panel">

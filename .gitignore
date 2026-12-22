@@ -8,3 +8,4 @@ media/
 db.sqlite3cd
 
 db.sqlite3
+staticfiles/

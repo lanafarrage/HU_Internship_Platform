@@ -87,7 +87,7 @@ def _open_internships(user, args):
 # ---------------- Student only ----------------
 
 def _my_recommendations(user, args):
-    from internships.models import InternshipApplication
+    from internships.services import application_availability
     from internships.recommender import profile_text, recommend
 
     profile = _student_profile(user)
@@ -102,8 +102,8 @@ def _my_recommendations(user, args):
                 "message": "This student has not added any skills yet, so matches "
                            "can't be calculated. Tell them to add skills on 'My profile'."}
 
-    applied = InternshipApplication.objects.filter(student=profile).values_list("listing_id", flat=True)
-    candidates = _keyword_filter(_open_listings(), args.get("keyword")).exclude(id__in=applied)
+    blocked = [pk for pk, state in application_availability(user).items() if state != "reapply"]
+    candidates = _keyword_filter(_open_listings(), args.get("keyword")).exclude(pk__in=blocked)
     results = recommend(skills, profile_text(profile), candidates, limit=MAX_MATCHES)
 
     recommendations = []
@@ -150,8 +150,8 @@ def _my_applications(user, args):
 def _own_listings(user):
     """Only this company's listings, each with applicant counts."""
     from dashboards.models import Internship
-    return Internship.objects.filter(company=user).annotate(
-        applicant_total=Count("applications"),
+    return Internship.objects.filter(company=user, removed_at__isnull=True).annotate(
+        applicant_total=Count("applications", filter=~Q(applications__status="Removed")),
         pending_total=Count("applications", filter=Q(applications__status="Pending")),
         accepted_total=Count("applications", filter=Q(applications__status="Accepted")),
         rejected_total=Count("applications", filter=Q(applications__status="Rejected")),
@@ -180,7 +180,7 @@ def _top_applicants(listing):
     required = parse_skills(listing.required_skills)
     rows = []
     applications = (
-        InternshipApplication.objects.filter(listing=listing)
+        InternshipApplication.objects.filter(listing=listing).exclude(status="Removed")
         .select_related("student")
         .prefetch_related("student__student_skills__skill")
     )
@@ -221,6 +221,38 @@ def _count_applicants(user, args):
     else:
         result["note"] = "Several internships match. Report each one, or ask which is meant."
     return result
+
+
+# ---------------- Coordinator only ----------------
+
+def _pending_placements(user, args):
+    """Placements the company accepted that wait for the coordinator, oldest first."""
+    from coordinator.selectors import pending_placements
+
+    pending = pending_placements()
+    items = [
+        {
+            "student": a.student.full_name,
+            "company": _company_name(a.listing),
+            "internship": a.listing.title,
+            "accepted_on": (a.status_updated_at or a.applied_at).date().isoformat(),
+        }
+        for a in pending[:MAX_ITEMS]
+    ]
+    return {"waiting_for_approval": pending.count(), "showing": len(items), "placements": items}
+
+
+def _students_without_placement(user, args):
+    """Students with no Approved or Completed placement, and where each one stands."""
+    from coordinator.selectors import STUDENT_STATUS_LABELS, filter_students, students_with_status
+
+    students = filter_students(students_with_status(), "no_placement").order_by(
+        "first_name", "last_name", "username")
+    items = [
+        {"name": s.display_name, "status": STUDENT_STATUS_LABELS[s.placement_state]}
+        for s in students[:MAX_ITEMS]
+    ]
+    return {"students_without_placement": students.count(), "showing": len(items), "students": items}
 
 
 # ---------------- Registry ----------------
@@ -267,7 +299,7 @@ TOOLS = {
         "roles": ["student"],
         "description": (
             "List the logged-in student's own applications with their status "
-            "(Pending, Accepted or Rejected). Use for 'did I apply to...' or "
+            "(Pending, Interview, Accepted, Rejected or Withdrawn). Use for 'did I apply to...' or "
             "'what is the status of my applications'."
         ),
         "parameters": {"type": "object", "properties": {}},
@@ -296,6 +328,26 @@ TOOLS = {
             "required": ["title"],
         },
         "func": _count_applicants,
+    },
+    "count_pending_placements": {
+        "roles": ["coordinator"],
+        "description": (
+            "Count the placements waiting for the coordinator's approval (applications a company "
+            "accepted that the coordinator hasn't approved or rejected yet), oldest first, with the "
+            "student, company and internship. Use for 'how many placements are waiting for approval'."
+        ),
+        "parameters": {"type": "object", "properties": {}},
+        "func": _pending_placements,
+    },
+    "list_students_without_placement": {
+        "roles": ["coordinator"],
+        "description": (
+            "List the students who have no approved or completed placement, with where each one "
+            "stands (awaiting approval, placement rejected, applied, or no application). Use for "
+            "'which students have no placement'."
+        ),
+        "parameters": {"type": "object", "properties": {}},
+        "func": _students_without_placement,
     },
 }
 

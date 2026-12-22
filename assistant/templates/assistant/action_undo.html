@@ -1,0 +1,33 @@
+{% extends "portal_base.html" %}
+{% block title %}Undo agent action{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+{% block content %}
+<div class="pt-page-head"><h2>Undo {{ action.get_kind_display|lower }}</h2></div>
+<section class="pt-panel">
+  {% if rows %}
+    <p>Review the changes before you confirm.</p>
+    {% if submission %}<p>Undo withdraws these applications. Companies may already have seen your application or downloaded your CV.</p>{% endif %}
+    <ul class="pt-list">
+      {% for row in rows %}
+      <li class="pt-row">
+        <div class="pt-row-main"><strong>{{ row.title }}</strong></div>
+        <span class="pill">{{ row.current }}</span>
+        <span aria-hidden="true">&rarr;</span>
+        <span class="pill">{{ row.restored }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if skipped %}<p class="muted small">{{ skipped }} record{{ skipped|pluralize }} changed or became unavailable and will be skipped.</p>{% endif %}
+    <div class="btn-row" style="margin-top:16px">
+      <form method="post">
+        {% csrf_token %}
+        <button class="btn" type="submit">Confirm undo</button>
+      </form>
+      <a class="btn btn-secondary" href="{% url 'assistant:action_detail' action.pk %}">Cancel</a>
+    </div>
+  {% else %}
+    <p>{% if action.can_undo %}The affected records changed or are no longer available.{% else %}This action cannot be undone.{% endif %}</p>
+    <a class="btn btn-secondary" href="{% url 'assistant:action_detail' action.pk %}">View action</a>
+  {% endif %}
+</section>
+{% endblock %}

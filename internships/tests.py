@@ -1,8 +1,11 @@
+from accounts.factories import sample_pdf
+
+import tempfile
 from datetime import timedelta
 from types import SimpleNamespace
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -57,10 +60,12 @@ class StudentFlowTests(TestCase):
         self.assertContains(resp, 'Open Role')
         self.assertNotContains(resp, 'Closed Role')
 
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
     def test_apply_once(self):
-        url = reverse('apply_internship', args=[self.open.pk])
-        self.client.post(url, {'cover_letter': 'hi'})
-        self.client.post(url, {'cover_letter': 'again'})
+        url = reverse('apply_internship', args=[self.open.public_id])
+        cv = lambda: SimpleUploadedFile('cv.pdf', sample_pdf(), content_type='application/pdf')  # noqa: E731
+        self.client.post(url, {'cover_letter': 'hi', 'cv': cv()})
+        self.client.post(url, {'cover_letter': 'again', 'cv': cv()})
         self.assertEqual(InternshipApplication.objects.count(), 1)
 
     def test_recommended_shows_score(self):

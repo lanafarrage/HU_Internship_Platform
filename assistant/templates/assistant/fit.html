@@ -1,0 +1,64 @@
+{% extends "portal_base.html" %}
+{% block title %}My fit: {{ listing.title }}{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'apply_internship' listing.public_id %}">← Back to application</a>
+    <h2>How well do I fit: {{ listing.title }}?</h2>
+    <p>{{ listing.company.company_name|default:listing.company.username }} · {{ listing.location }}</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <h3>Skill match</h3>
+  <div class="pt-rule"></div>
+  {% if baseline.score is not None %}
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="pt-bar" style="flex:1"><span style="width:{{ baseline.score }}%"></span></div>
+      <strong>{{ baseline.score }}%</strong>
+    </div>
+    <ul class="pt-chips">
+      {% for s in baseline.matched %}<li class="pt-chip good">✓ {{ s }}</li>{% endfor %}
+      {% for s in baseline.missing %}<li class="pt-chip gap">✗ {{ s }}</li>{% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">This internship lists no required skills.</p>
+  {% endif %}
+  {% if not has_profile %}<p class="pt-callout warn"><a href="{% url 'student_profile' %}">Add your skills and experience to your profile</a> for a more useful assessment.</p>{% endif %}
+</section>
+
+<section class="pt-panel">
+  <h3><span class="pt-ai-badge">AI</span> Assessment</h3>
+  <div class="pt-rule"></div>
+  {% if ai_error %}
+    <div class="pt-msg error">{{ ai_error }}</div>
+  {% elif ai %}
+    {% if ai.fit_level %}<p><span class="pill {% if ai.fit_level == 'strong' or ai.fit_level == 'good' %}pill-approved{% elif ai.fit_level == 'partial' %}pill-proposed{% else %}pill-rejected{% endif %}">{{ ai.fit_level|capfirst }} fit</span></p>{% endif %}
+    <p>{{ ai.summary }}</p>
+    <div class="pt-grid pt-grid-halves">
+      <div>
+        <strong>Your strengths</strong>
+        <ul>{% for s in ai.strengths %}<li>{{ s }}</li>{% empty %}<li class="muted">—</li>{% endfor %}</ul>
+      </div>
+      <div>
+        <strong>Gaps</strong>
+        <ul>{% for s in ai.gaps %}<li>{{ s }}</li>{% empty %}<li class="muted">—</li>{% endfor %}</ul>
+      </div>
+      <div>
+        <strong>Highlight in your application</strong>
+        <ul>{% for s in ai.highlight %}<li>{{ s }}</li>{% empty %}<li class="muted">—</li>{% endfor %}</ul>
+      </div>
+      <div>
+        <strong>Next steps</strong>
+        <ul>{% for s in ai.next_steps %}<li>{{ s }}</li>{% empty %}<li class="muted">—</li>{% endfor %}</ul>
+      </div>
+    </div>
+    <p class="muted small">AI advice based only on your profile. Double-check it before relying on it.</p>
+  {% endif %}
+  <div class="btn-row" style="margin-top:12px">
+    <a class="btn" href="{% url 'apply_internship' listing.public_id %}">Continue to application</a>
+  </div>
+</section>
+{% endblock %}

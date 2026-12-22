@@ -10,26 +10,40 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+from secrets import token_urlsafe
+from urllib.parse import urlsplit
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-import os
-from dotenv import load_dotenv
 
 load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-4h0s5hw82y#my@dredpbw5=&kh8o16ex(nrhkhn13f*8qx9uwf"
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h.strip()]
+PUBLIC_BASE_URL = os.environ.get("DJANGO_PUBLIC_BASE_URL", "").rstrip("/")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+if DEBUG:
+    SECRET_KEY = SECRET_KEY or token_urlsafe(64)
+    ALLOWED_HOSTS = ALLOWED_HOSTS or ["localhost", "127.0.0.1", "[::1]"]
+else:
+    if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY to a strong, random production secret.")
+    if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured("Set DJANGO_ALLOWED_HOSTS to your production hostnames.")
+    public_url = urlsplit(PUBLIC_BASE_URL)
+    if (public_url.scheme != "https" or public_url.hostname not in ALLOWED_HOSTS
+            or public_url.path or public_url.query or public_url.fragment
+            or public_url.username or public_url.password):
+        raise ImproperlyConfigured("Set DJANGO_PUBLIC_BASE_URL to an HTTPS origin in DJANGO_ALLOWED_HOSTS.")
 
 
 # Application definition
@@ -48,6 +62,8 @@ INSTALLED_APPS = [
     "accounts",
     "dashboards",
     "assistant",
+    "placements",
+    "coordinator",
 ]
 
 
@@ -58,6 +74,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.SessionSecurityMiddleware",   # no-store for private pages
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -81,8 +98,34 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "accounts:home" 
+LOGIN_REDIRECT_URL = "accounts:home"
 LOGOUT_REDIRECT_URL = "accounts:login"
+
+# ---- Login & session security ----
+LOGIN_MAX_FAILED_ATTEMPTS = 5            # per username (from one address) ...
+LOGIN_MAX_FAILED_ATTEMPTS_PER_IP = 30    # ... and per address, across usernames
+LOGIN_LOCKOUT_SECONDS = 15 * 60          # how long a lockout lasts
+SESSION_COOKIE_AGE = 365 * 24 * 60 * 60  # renew the persistent session on each request
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_COOKIE_HTTPONLY = True           # page scripts can't read the session cookie
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = not DEBUG        # cookies only over HTTPS outside local development
+CSRF_COOKIE_SECURE = not DEBUG
+X_FRAME_OPTIONS = "DENY"                 # no clickjacking of the login form
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "31536000")) if not DEBUG else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG and os.environ.get("DJANGO_HSTS_INCLUDE_SUBDOMAINS") == "1"
+SECURE_HSTS_PRELOAD = (
+    SECURE_HSTS_INCLUDE_SUBDOMAINS and SECURE_HSTS_SECONDS >= 31536000
+    and os.environ.get("DJANGO_HSTS_PRELOAD") == "1"
+)
+if not DEBUG and os.environ.get("DJANGO_TRUST_HTTPS_PROXY") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [PUBLIC_BASE_URL] if PUBLIC_BASE_URL else []
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
@@ -103,6 +146,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -118,17 +162,26 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = os.environ.get("DJANGO_TIME_ZONE", "Asia/Beirut")
 
 USE_I18N = True
 
 USE_TZ = True
 
 
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"accounts.security": {"handlers": ["console"], "level": "INFO"}},
+}
+
+
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
@@ -138,11 +191,27 @@ STATICFILES_DIRS = [
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+smtp_host = os.environ.get("DJANGO_SMTP_HOST", "").strip()
+DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_FROM_EMAIL", "HUIntern <no-reply@localhost>")
+if not DEBUG and smtp_host and not os.environ.get("DJANGO_FROM_EMAIL"):
+    raise ImproperlyConfigured("Set DJANGO_FROM_EMAIL when enabling SMTP in production.")
+
+if smtp_host:
+    smtp_ssl = os.environ.get("DJANGO_SMTP_SSL", "0") == "1"
+    MAILERS = {"default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": smtp_host,
+            "port": int(os.environ.get("DJANGO_SMTP_PORT", "465" if smtp_ssl else "587")),
+            "username": os.environ.get("DJANGO_SMTP_USER", ""),
+            "password": os.environ.get("DJANGO_SMTP_PASSWORD", ""),
+            "use_ssl": smtp_ssl,
+            "use_tls": not smtp_ssl,
+            "timeout": 10,
+        },
+    }}
+elif DEBUG:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -155,7 +224,19 @@ AI_API_KEY = os.environ.get("GROQ_API_KEY", "")
 AI_BASE_URL = "https://api.groq.com/openai/v1"
 AI_MODEL = os.environ.get("AI_MODEL", "openai/gpt-oss-120b")
 AI_TIMEOUT = 20                    # seconds to wait for the AI
-AI_MAX_TOKENS = 1500                # max length of an answer
+AI_MAX_TOKENS = 1500               # max length of an answer
 AI_MAX_QUESTION_LENGTH = 500       # characters a user may send
 AI_HISTORY_LIMIT = 10              # messages remembered per user
 AI_RATE_LIMIT_PER_MINUTE = 10      # questions per user per minute
+
+# ---- Commute distance & travel time (STH-57) ----
+# Free OpenStreetMap services by default (no API key needed). Both public
+# servers are for light use only; point these at your own instance or another
+# provider for heavier traffic.
+MAPS_ENABLED = os.environ.get("MAPS_ENABLED", "1" if DEBUG else "0") == "1"
+MAPS_GEOCODER_URL = os.environ.get("MAPS_GEOCODER_URL", "https://nominatim.openstreetmap.org/search")
+MAPS_ROUTER_URL = os.environ.get("MAPS_ROUTER_URL", "https://router.project-osrm.org/route/v1/driving")
+MAPS_COUNTRY_CODES = os.environ.get("MAPS_COUNTRY_CODES", "lb")   # limit address lookups to Lebanon
+MAPS_USER_AGENT = "HUIntern/1.0 (university internship platform)"  # required by Nominatim's usage policy
+MAPS_TIMEOUT = 6                    # seconds per request
+MAPS_CACHE_SECONDS = 60 * 60 * 24 * 7

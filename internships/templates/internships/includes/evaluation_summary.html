@@ -1,0 +1,12 @@
+{# The company's evaluation of an intern, read-only. Needs: evaluation #}
+<div class="pt-ratings">
+  {% for label, value in evaluation.ratings %}
+    <div class="pt-rating"><span>{{ label }}</span><strong>{{ value }}</strong>/5</div>
+  {% endfor %}
+</div>
+<dl class="pt-dl">
+  <dt>Average</dt><dd>{{ evaluation.average }}/5</dd>
+  <dt>Would hire</dt><dd><span class="pill pill-{% if evaluation.would_hire %}Pass{% else %}Fail{% endif %}">{{ evaluation.would_hire|yesno:"Yes,No" }}</span></dd>
+  <dt>Comments</dt><dd class="pt-text">{{ evaluation.comments }}</dd>
+  <dt>Submitted</dt><dd>{{ evaluation.submitted_at|date:"M j, Y, H:i" }}</dd>
+</dl>
