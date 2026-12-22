@@ -1,0 +1,30 @@
+{% extends "portal_base.html" %}
+{% block title %}Evaluation of {{ a.student.full_name }}{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Evaluation of {{ a.student.full_name }}</h2>
+    <p>{{ a.listing.title }} at {{ a.listing.company.company_name|default:a.listing.company.username }}</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill pill-{{ a.placement_status }}">{{ a.placement_label }}</span>
+  {% if a.final_result %}<span class="pill pill-{{ a.final_result }}">{{ a.final_result }}</span>{% endif %}
+</div>
+
+<section class="pt-panel">
+  <h3>The company's evaluation</h3>
+  <div class="pt-rule"></div>
+  {% include "internships/includes/evaluation_summary.html" %}
+  {% if a.final_result and a.final_comment %}
+    <div class="pt-callout" style="margin-top:16px"><strong>Coordinator's comment:</strong> <span class="pt-text">{{ a.final_comment }}</span></div>
+  {% endif %}
+</section>
+
+<p style="margin-top:16px">
+  {% if user.role == "student" %}<a class="btn btn-ghost btn-sm" href="{% url 'my_applications' %}">← My applications</a>
+  {% elif user.role == "company_rep" %}<a class="btn btn-ghost btn-sm" href="{% url 'listing_applicants' a.listing.public_id %}">← Applicants</a>
+  {% else %}<a class="btn btn-ghost btn-sm" href="{% url 'coordinator:placement_detail' a.pk %}">← Placement</a>{% endif %}
+</p>
+{% endblock %}

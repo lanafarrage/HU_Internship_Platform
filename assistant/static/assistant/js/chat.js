@@ -56,7 +56,13 @@
       typing.remove();
       if (!result) return;
       if (result.ok && result.data.reply) {
-        addMessage("assistant", result.data.reply);
+        const message = addMessage("assistant", result.data.reply);
+        if (result.data.action_url) {
+          const link = document.createElement("a");
+          link.href = result.data.action_url;
+          link.textContent = "Review";
+          message.append(" ", link);
+        }
       } else {
         showError(result.data.error || "Something went wrong. Please try again.");
       }

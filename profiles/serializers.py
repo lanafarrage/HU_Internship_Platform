@@ -1,9 +1,9 @@
-import os
+from django.core.exceptions import ValidationError
+from django.urls import reverse
 from rest_framework import serializers
 from .models import StudentProfile, Skill, StudentSkill
 
-MAX_CV_SIZE = 5 * 1024 * 1024  # 5 MB
-ALLOWED_CV_EXTENSIONS = {".pdf", ".docx"}
+from .upload_validation import MAX_CV_SIZE, validate_upload
 
 
 class SkillSerializer(serializers.ModelSerializer):
@@ -28,15 +28,19 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         exclude = ["user"]
         read_only_fields = ["updated_at"]
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.cv:
+            path = reverse("profile_cv")
+            request = self.context.get("request")
+            data["cv"] = request.build_absolute_uri(path) if request else path
+        return data
+
     def validate_cv(self, file):
-        if file is None:
-            return file
-        ext = os.path.splitext(file.name)[1].lower()
-        if ext not in ALLOWED_CV_EXTENSIONS:
-            raise serializers.ValidationError("CV must be a PDF or DOCX file.")
-        if file.size > MAX_CV_SIZE:
-            raise serializers.ValidationError("CV must be 5 MB or smaller.")
-        return file
+        try:
+            return validate_upload(file, max_bytes=MAX_CV_SIZE, allow_docx=True)
+        except ValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
 
     def update(self, instance, validated_data):
         old_name = instance.cv.name if instance.cv else None

@@ -1,0 +1,14 @@
+{# Complete an approved placement whose evaluation is in. Needs: a, complete_form #}
+<form method="post" action="{% url 'coordinator:complete' a.pk %}" class="pt-form">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="field">
+    <label>Final result</label>
+    <div class="ev-radio-row">
+      {% for radio in complete_form.result %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+    </div>
+  </div>
+  <div class="field">
+    <label for="{{ complete_form.comment.id_for_label }}">{{ complete_form.comment.label }}</label>{{ complete_form.comment }}
+  </div>
+  <button type="submit" class="btn btn-sm">Complete placement</button>
+</form>

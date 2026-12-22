@@ -1,0 +1,18 @@
+{% extends "portal_base.html" %}
+{% block title %}Faculty supervisor{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Welcome, {{ user.display_name }}</h2>
+    <p>Faculty supervisor</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <h3>This role is no longer used</h3>
+  <div class="pt-rule"></div>
+  <p>Placement approvals, follow-up and evaluations are now handled by the university internship coordinator. Please contact the coordinator for anything about a student's placement.</p>
+</section>
+{% endblock %}

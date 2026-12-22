@@ -28,6 +28,7 @@ class InternshipTests(TestCase):
             "description": "Build APIs",
             "required_skills": "Python, Django",
             "deadline": (date.today() + timedelta(days=30)).isoformat(),
+            "category": "Software Engineering",
             "location": "Beirut",
             "duration": "3 months",
         }
@@ -59,16 +60,16 @@ class InternshipTests(TestCase):
         item = self.make(self.rep)
         self.client.force_login(self.rep)
         self.data["title"] = "Renamed"
-        self.client.post(reverse("dashboards:internship_edit", args=[item.pk]), self.data)
+        self.client.post(reverse("dashboards:internship_edit", args=[item.public_id]), self.data)
         item.refresh_from_db()
         self.assertEqual(item.title, "Renamed")
 
     def test_rep_cannot_edit_or_close_another_reps_listing(self):
         item = self.make(self.other_rep)
         self.client.force_login(self.rep)
-        r = self.client.post(reverse("dashboards:internship_edit", args=[item.pk]), self.data)
+        r = self.client.post(reverse("dashboards:internship_edit", args=[item.public_id]), self.data)
         self.assertEqual(r.status_code, 404)
-        r = self.client.post(reverse("dashboards:internship_close", args=[item.pk]))
+        r = self.client.post(reverse("dashboards:internship_close", args=[item.public_id]))
         self.assertEqual(r.status_code, 404)
         item.refresh_from_db()
         self.assertTrue(item.is_open)
@@ -76,7 +77,7 @@ class InternshipTests(TestCase):
     def test_close_hides_listing_from_open_list(self):
         item = self.make(self.rep)
         self.client.force_login(self.rep)
-        self.client.post(reverse("dashboards:internship_close", args=[item.pk]))
+        self.client.post(reverse("dashboards:internship_close", args=[item.public_id]))
         item.refresh_from_db()
         self.assertFalse(item.is_open)
         self.assertNotIn(item, Internship.objects.filter(is_open=True))
@@ -84,7 +85,7 @@ class InternshipTests(TestCase):
     def test_close_requires_post(self):
         item = self.make(self.rep)
         self.client.force_login(self.rep)
-        r = self.client.get(reverse("dashboards:internship_close", args=[item.pk]))
+        r = self.client.get(reverse("dashboards:internship_close", args=[item.public_id]))
         self.assertEqual(r.status_code, 405)
 
     def test_dashboard_shows_only_own_listings(self):
@@ -94,3 +95,25 @@ class InternshipTests(TestCase):
         r = self.client.get(reverse("dashboards:company"))
         self.assertContains(r, "Mine")
         self.assertNotContains(r, "Theirs")
+
+    def test_deadline_must_be_current_for_new_or_reopened_listings(self):
+        from django.utils import timezone
+        from .forms import InternshipForm
+
+        past = timezone.localdate() - timedelta(days=1)
+        form = InternshipForm({
+            "title": "Internship", "category": "Software Engineering", "description": "Work",
+            "required_skills": "Python", "deadline": past.isoformat(), "location": "Beirut",
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn("deadline", form.errors)
+
+        listing = self.make(self.rep)
+        listing.deadline = past
+        listing.is_open = False
+        listing.save(update_fields=["deadline", "is_open"])
+        self.client.force_login(self.rep)
+        url = reverse("dashboards:internship_reopen", args=[listing.public_id])
+        self.assertRedirects(self.client.post(url), reverse("dashboards:company"))
+        listing.refresh_from_db()
+        self.assertFalse(listing.is_open)

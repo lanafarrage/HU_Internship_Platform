@@ -16,11 +16,16 @@
     <!-- External CSS -->
     <!-- Change this line in your index.html -->
     <link rel="stylesheet" href="{% static 'css/welcome.css' %}">
+    <script src="{% static 'js/session-guard.js' %}"></script>
+    {% if user.is_authenticated %}{% include "includes/portal_nav_assets.html" %}{% endif %}
 </head>
 
 <body>
 
     <!-- BEGIN: MainHeader -->
+    {% if user.is_authenticated %}
+    {% include "includes/portal_nav.html" %}
+    {% else %}
     <header class="main-header" data-purpose="navigation-bar">
 
         <!-- Brand Logo and Identity -->
@@ -59,15 +64,20 @@
         <!-- Main Navigation -->
         <nav class="main-navigation">
             <a class="active-link" href="{% url 'welcome' %}">Home</a>
-            <a href="#">About us</a>
-            <a href="#">Collaboration</a>
-            <a href="#">Contact us</a>
-            <a href="#">FAQ's</a>
+            <a href="#about">About us</a>
+            <a href="#collaboration">Collaboration</a>
+            <a href="{% url 'help' %}#support">Contact us</a>
+            <a href="{% url 'help' %}">FAQ's</a>
+            {% if user.is_authenticated %}
+            <a class="create-account-btn" href="{% url 'accounts:site_home' %}">My dashboard</a>
+            {% else %}
             <a href="{% url 'accounts:login' %}">Sign in</a>
             <a class="create-account-btn" href="{% url 'accounts:register' %}">Create free account</a>
+            {% endif %}
         </nav>
 
     </header>
+    {% endif %}
     <!-- END: MainHeader -->
 
 
@@ -98,8 +108,12 @@
 
                 <!-- CTA Buttons -->
                 <div class="hero-buttons">
-                    <button class="primary-btn">Get Started</button>
-                    <button class="secondary-btn">Sign up!</button>
+                    {% if user.is_authenticated %}
+                    <a class="primary-btn" href="{% url 'accounts:site_home' %}">Go to my dashboard</a>
+                    {% else %}
+                    <a class="primary-btn" href="{% url 'accounts:login' %}">Get Started</a>
+                    <a class="secondary-btn" href="{% url 'accounts:register' %}">Sign up!</a>
+                    {% endif %}
                 </div>
 
                 <!-- Attribute Pills -->
@@ -232,7 +246,7 @@
 
 
     <!-- BEGIN: ServicesSection -->
-    <section class="services-section" data-purpose="services-overview">
+    <section class="services-section" data-purpose="services-overview" id="about">
 
         <div class="section-heading">
             <p>Our Services</p>
@@ -265,7 +279,7 @@
                 </div>
 
                 <div class="learn-more">
-                    <a href="#">Learn More <span>&gt;</span></a>
+                    <a href="{% url 'help' %}#applications">Learn More <span>&gt;</span></a>
                 </div>
 
             </div>
@@ -291,7 +305,7 @@
                 </div>
 
                 <div class="learn-more">
-                    <a href="#">Learn More <span>&gt;</span></a>
+                    <a href="{% url 'help' %}#applications">Learn More <span>&gt;</span></a>
                 </div>
 
             </div>
@@ -317,7 +331,7 @@
                 </div>
 
                 <div class="learn-more">
-                    <a href="#">Learn More <span>&gt;</span></a>
+                    <a href="{% url 'help' %}#applications">Learn More <span>&gt;</span></a>
                 </div>
 
             </div>
@@ -329,7 +343,7 @@
 
 
     <!-- BEGIN: NewsAndPartnershipsSection -->
-    <section class="news-section" data-purpose="partnerships-news">
+    <section class="news-section" data-purpose="partnerships-news" id="collaboration">
 
         <div class="news-container">
 
@@ -432,70 +446,24 @@
                 </div>
 
 
-                <!-- Footer Links -->
-                <div class="footer-links">
-
-                    <!-- Product -->
+                <nav class="footer-links" aria-label="Footer navigation">
                     <div>
-                        <h5>Product</h5>
-
+                        <h5>HUIntern</h5>
                         <ul>
-                            <li><a href="#">Overview</a></li>
-                            <li><a href="#">Features</a></li>
-                            <li><a href="#">Solutions</a></li>
-                            <li><a href="#">Tutorials</a></li>
-                            <li><a href="#">Pricing</a></li>
+                            <li><a href="#about">About us</a></li>
+                            <li><a href="#collaboration">Collaboration</a></li>
                         </ul>
                     </div>
-
-
-                    <!-- Company -->
                     <div>
-                        <h5>Company</h5>
-
+                        <h5>Support</h5>
                         <ul>
-                            <li><a href="#">About us</a></li>
-                            <li><a href="#">Careers</a></li>
-                            <li class="press-link">
-                                <a href="#">Press</a>
-                                <span>New</span>
-                            </li>
-                            <li><a href="#">News</a></li>
+                            <li><a href="{% url 'help' %}">Help</a></li>
+                            <li><a href="{% url 'privacy' %}">Privacy</a></li>
                         </ul>
                     </div>
-
-
-                    <!-- Social -->
-                    <div>
-                        <h5>Social</h5>
-
-                        <ul>
-                            <li><a href="#">Twitter</a></li>
-                            <li><a href="#">LinkedIn</a></li>
-                            <li><a href="#">GitHub</a></li>
-                            <li><a href="#">Dribbble</a></li>
-                        </ul>
-                    </div>
-
-
-                    <!-- Legal -->
-                    <div>
-                        <h5>Legal</h5>
-
-                        <ul>
-                            <li><a href="#">Terms</a></li>
-                            <li><a href="#">Privacy</a></li>
-                            <li><a href="#">Cookies</a></li>
-                            <li><a href="#">Contact</a></li>
-                        </ul>
-                    </div>
-
-                </div>
-
+                </nav>
             </div>
-
         </div>
-
     </footer>
     <!-- END: MainFooter -->
 

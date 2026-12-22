@@ -1,0 +1,100 @@
+{% extends "portal_base.html" %}
+{% block title %}{{ student.display_name }}{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>{{ student.display_name }}</h2>
+    <p>{{ student.email }}{% if profile.major %} · {{ profile.major }}{% endif %}{% if profile.year_of_study %} · {{ profile.get_year_of_study_display }}{% endif %}</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pt-readonly"><span class="material-symbols-outlined">lock</span>Read-only</span>
+  <span class="pill pill-{{ student.placement_state }}">{{ status_label }}</span>
+</div>
+
+<div class="pt-grid pt-grid-2">
+  <div class="pt-col">
+    <section class="pt-panel">
+      <h3>Placement</h3>
+      <div class="pt-rule"></div>
+      <ul class="pt-list">
+        {% for a in placements %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <a href="{% url 'coordinator:placement_detail' a.pk %}"><strong>{{ a.listing.title }}</strong></a>
+            <span class="muted">{{ a.listing.company.company_name|default:a.listing.company.username }}{% if a.placement_decided_at %} · decided {{ a.placement_decided_at|date:"M j, Y" }}{% endif %}</span>
+            {% if a.placement_note %}<div class="small pt-text">{% if a.placement_status == "Rejected" %}Reason{% else %}Note{% endif %}: {{ a.placement_note }}</div>{% endif %}
+            {% if a.final_result %}<div class="small">Final result: <strong>{{ a.final_result }}</strong>{% if a.final_comment %} · {{ a.final_comment }}{% endif %}</div>{% endif %}
+          </div>
+          <span class="pill pill-{{ a.placement_status }}">{{ a.get_placement_status_display }}</span>
+        </li>
+        {% empty %}
+        <li class="pt-empty">No company has accepted this student yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="pt-panel">
+      <h3>Evaluation</h3>
+      <div class="pt-rule"></div>
+      {% for a in evaluated %}
+        {% with evaluation=a.evaluation %}
+          <p class="muted small">{{ a.listing.title }} at {{ a.listing.company.company_name|default:a.listing.company.username }}</p>
+          {% include "internships/includes/evaluation_summary.html" %}
+        {% endwith %}
+      {% empty %}
+        <p class="pt-empty">No evaluation yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="pt-panel">
+      <h3>All applications</h3>
+      <div class="pt-rule"></div>
+      <ul class="pt-list">
+        {% for a in applications %}
+        <li class="pt-row">
+          <div class="pt-row-main">
+            <strong>{{ a.listing.title }}</strong>
+            <span class="muted">{{ a.listing.company.company_name|default:a.listing.company.username }} · applied {{ a.applied_at|date:"M j, Y" }}{% if a.cv %} · <a href="{% url 'application_cv' a.pk %}" target="_blank" rel="noopener">CV sent</a>{% endif %}</span>
+          </div>
+          <span class="pill pill-{{ a.status }}">{{ a.status }}</span>
+          {% if a.is_placement %}<span class="pill pill-{{ a.placement_status }}">{{ a.placement_label }}</span>{% endif %}
+        </li>
+        {% empty %}
+        <li class="pt-empty">No applications yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="pt-col">
+    <section class="pt-panel">
+      <h3>Profile</h3>
+      <div class="pt-rule"></div>
+      {% if profile %}
+        <dl class="pt-dl">
+          <dt>Name</dt><dd>{{ profile.full_name }}</dd>
+          {% if profile.phone_number %}<dt>Phone</dt><dd>{{ profile.phone_number }}</dd>{% endif %}
+          {% if profile.home_address %}<dt>Lives in</dt><dd>{{ profile.home_address }}</dd>{% endif %}
+          <dt>CV</dt><dd>{% if profile.cv %}<a href="{% url 'coordinator:student_cv' student.pk %}" target="_blank" rel="noopener">Open CV</a>{% else %}<span class="muted">None on the profile</span>{% endif %}</dd>
+          {% if profile.linkedin_url %}<dt>LinkedIn</dt><dd><a href="{{ profile.linkedin_url }}" target="_blank" rel="noopener noreferrer">Profile</a></dd>{% endif %}
+          {% if profile.github_url %}<dt>GitHub</dt><dd><a href="{{ profile.github_url }}" target="_blank" rel="noopener noreferrer">Profile</a></dd>{% endif %}
+        </dl>
+        {% if profile.about_me %}<h4>About</h4><p class="pt-text">{{ profile.about_me }}</p>{% endif %}
+        {% if profile.education %}<h4>Education</h4><p class="pt-text">{{ profile.education }}</p>{% endif %}
+        {% if profile.experience %}<h4>Experience</h4><p class="pt-text">{{ profile.experience }}</p>{% endif %}
+      {% else %}
+        <p class="pt-empty">This student hasn't filled in a profile yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="pt-panel">
+      <h3>Skills</h3>
+      <div class="pt-rule"></div>
+      <ul class="pt-chips">
+        {% for ss in skills %}<li class="pt-chip">{{ ss.skill.name }}{% if ss.level %} · {{ ss.level }}{% endif %}</li>{% empty %}<li class="muted">No skills listed.</li>{% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

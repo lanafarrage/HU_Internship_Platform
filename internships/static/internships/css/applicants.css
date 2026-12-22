@@ -80,3 +80,6 @@
 .ap-btn:hover { filter: brightness(0.96); }
 
 .ap-empty { padding: 30px 0; text-align: center; color: #64748b; }
+.ap-status-Withdrawn { background: #e2e8f0; color: #334155; }
+.ap-message-error { background: #fee2e2; color: #991b1b; }
+.ap-message-warning { background: #fffbeb; color: #92400e; }

@@ -6,18 +6,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Delete internship listing | HUIntern</title>
     <link rel="stylesheet" href="{% static 'dashboards/css/company-view.css' %}">
+  <script src="{% static 'js/session-guard.js' %}"></script>
+  {% include "includes/portal_nav_assets.html" %}
 </head>
 <body>
+    {% include "includes/portal_nav.html" %}
     <main class="dashboard-main">
         <div class="dashboard-container form-container">
             <section class="panel">
                 <h1>Delete internship listing?</h1>
+                {% if delete_blocked %}
+                <p>{{ protected_message }}</p>
+                <a class="cancel-link" href="{% url 'dashboards:company' %}">Back to dashboard</a>
+                {% else %}
                 <p>Are you sure you want to permanently delete “{{ internship.title }}”?</p>
+                <p>Deleting this listing also permanently deletes its applications.</p>
                 <form method="post" class="form-actions">
                     {% csrf_token %}
                     <button class="danger-button small-button" type="submit">Delete listing</button>
                     <a class="cancel-link" href="{% url 'dashboards:company' %}">Cancel</a>
                 </form>
+                {% endif %}
             </section>
         </div>
     </main>

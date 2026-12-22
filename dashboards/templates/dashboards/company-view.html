@@ -9,65 +9,33 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{% static 'dashboards/css/company-view.css' %}">
+  <script src="{% static 'js/session-guard.js' %}"></script>
+  {% include "includes/portal_nav_assets.html" %}
 </head>
 <body>
-    <header class="site-header">
-        <div class="header-inner">
-            <div class="brand">
-                <div class="brand-icon">
-                    <span class="material-symbols-outlined">domain</span>
-                </div>
-                <div class="brand-copy">
-                    <h1>{{ user.company_name|default:"Company" }} Representative</h1>
-                    <p>Company Management Portal</p>
-                </div>
-            </div>
-
-            <nav class="portal-nav" aria-label="Portal Navigation">
-                <a href="{% url 'dashboards:company' %}" class="nav-link">
-                    <span class="material-symbols-outlined">dashboard</span>
-                    <span>Dashboard</span>
-                </a>
-                <a href="{% url 'dashboards:company' %}" class="nav-link">
-                    <span class="material-symbols-outlined">work</span>
-                    <span>Internships</span>
-                </a>
-                <a href="#" class="nav-link">
-                    <span class="material-symbols-outlined">group</span>
-                    <span>Applicants</span>
-                </a>
-                <a href="{% url 'assistant:chat' %}" class="nav-link messages-link"> 
-                    <span class="nav-icon-wrap">
-                        <span class="material-symbols-outlined">chat_bubble</span>
-                        <span class="notification-dot"></span>
-                    </span>
-                    <span>Messages</span>
-                </a>
-                <form method="post" action="{% url 'accounts:logout' %}" style="display:inline">
-                    {% csrf_token %}
-                    <button type="submit" class="nav-link" style="background:none;border:none;cursor:pointer;font:inherit">
-                        <span class="material-symbols-outlined">logout</span>
-                        <span>Logout</span>
-                    </button>
-                </form>
-            </nav>
-        </div>
-    </header>
+    {% include "includes/portal_nav.html" %}
 
     <main class="dashboard-main">
         <div class="dashboard-container">
             {% if messages %}
                 {% for message in messages %}
-                    <p class="muted-text">{{ internship.location }}{% if internship.duration %} • {{ internship.duration }}{% endif %} • Deadline {{ internship.deadline|date:"M d, Y" }}</p>
+                    <p class="flash-message {{ message.tags }}">{{ message }}</p>
                 {% endfor %}
             {% endif %}
 
+            <div class="cv-welcome">
+                <div class="cv-avatar">{{ user.initial }}</div>
+                <div>
+                    <h2>Welcome back, {{ user.display_name }}!</h2>
+                    <p class="muted-text">{{ user.company_name|default:"Your company" }} · {{ pending_count }} application{{ pending_count|pluralize }} waiting for a decision{% if interview_count %} · {{ interview_count }} interview{{ interview_count|pluralize }} scheduled{% endif %}</p>
+                </div>
+            </div>
+
             <div class="dashboard-grid">
                 <div class="main-column">
-                    <section class="panel internships-panel">
+                    <section class="panel internships-panel" id="internships">
                         <div class="panel-heading">
                             <h2>Posted Internships</h2>
                             <a class="primary-button add-button" href="{% url 'dashboards:internship_create' %}">+ Add Internship</a>
@@ -83,21 +51,26 @@
                                         <h3>{{ internship.title }}</h3>
                                         <span class="status-pill">{% if internship.is_open %}Active{% else %}Closed{% endif %}</span>
                                     </div>
-                                    <p class="muted-text">{{ internship.location }} • Deadline {{ internship.deadline|date:"M d, Y" }}</p>
+                                    <p class="muted-text">{{ internship.location }}{% if internship.duration %} • {{ internship.duration }}{% endif %} • Deadline {{ internship.deadline|date:"M d, Y" }}</p>
+                                    <p class="muted-text">
+                                        <a class="view-all-link" href="{% url 'listing_applicants' internship.public_id %}">{{ internship.applicant_total }} applicant{{ internship.applicant_total|pluralize }}{% if internship.pending_total %} ({{ internship.pending_total }} pending){% endif %}</a>
+                                        {% if internship.applicant_total %} • <a class="view-all-link" href="{% url 'assistant:rank_applicants' internship.public_id %}">✨ Rank with AI</a>{% endif %}
+                                    </p>
                                 </div>
                                 <div class="internship-actions">
-                                    <a class="icon-button" href="{% url 'dashboards:internship_edit' internship.pk %}" aria-label="Edit Listing">
+                                    <a class="icon-button" href="{% url 'listing_applicants' internship.public_id %}" aria-label="View applicants">
+                                        <span class="material-symbols-outlined">group</span>
+                                    </a>
+                                    <a class="icon-button" href="{% url 'dashboards:internship_edit' internship.public_id %}" aria-label="Edit Listing">
                                         <span class="material-symbols-outlined">edit</span>
                                     </a>
-                                    {% if internship.is_open %}
-                                    <form method="post" action="{% url 'dashboards:internship_close' internship.pk %}" style="display:inline">
+                                    <form method="post" action="{% if internship.is_open %}{% url 'dashboards:internship_close' internship.public_id %}{% else %}{% url 'dashboards:internship_reopen' internship.public_id %}{% endif %}" style="display:inline">
                                         {% csrf_token %}
-                                        <button class="icon-button" type="submit" aria-label="Close Listing">
-                                            <span class="material-symbols-outlined">lock</span>
+                                        <button class="icon-button" type="submit" aria-label="{% if internship.is_open %}Close listing{% else %}Reopen listing{% endif %}" title="{% if internship.is_open %}Close listing{% else %}Reopen listing{% endif %}">
+                                            <span class="material-symbols-outlined">{% if internship.is_open %}lock{% else %}lock_open{% endif %}</span>
                                         </button>
                                     </form>
-                                    {% endif %}
-                                    <a class="icon-button" href="{% url 'dashboards:internship_delete' internship.pk %}" aria-label="Delete Listing">
+                                    <a class="icon-button" href="{% url 'dashboards:internship_delete' internship.public_id %}" aria-label="Delete Listing">
                                         <span class="material-symbols-outlined">delete</span>
                                     </a>
                                 </div>
@@ -108,14 +81,61 @@
                         </div>
                     </section>
 
-                    <section class="panel company-overview-panel">
+                    <section class="panel applicants-panel" id="applications">
                         <div class="panel-heading">
-                            <h2>Company Profile &amp; Overview</h2>
+                            <h2>Recent Applications</h2>
+                            <a class="view-all-link" href="{% url 'company_applications' %}">View all &amp; schedule interviews ({{ pending_count }} pending)</a>
                         </div>
                         <div class="section-rule rule-medium"></div>
+                        <div class="internship-list">
+                            {% for application in recent_applications %}
+                            <article class="internship-item{% if forloop.last %} internship-item-last{% endif %}">
+                                <div class="internship-info">
+                                    <div class="internship-title-row">
+                                        <h3>{{ application.student.full_name }}</h3>
+                                        <span class="status-pill status-{{ application.status }}">{{ application.status }}</span>
+                                    </div>
+                                    <p class="muted-text">{{ application.listing.title }} • Applied {{ application.applied_at|date:"M d, Y" }}</p>
+                                    <p class="muted-text">{{ application.student.major|default:"Major not set" }}{% if application.student.year_of_study %} • {{ application.student.get_year_of_study_display }}{% endif %} • {{ application.student.user.email }}</p>
+                                    {% if application.alignment.score is not None %}
+                                    <p class="muted-text cv-match"><strong>{{ application.alignment.score }}% skill match</strong>{% if application.alignment.missing %} • missing {{ application.alignment.missing|join:", " }}{% endif %}</p>
+                                    {% endif %}
+                                    {% if application.status == "Interview" and application.interview_at %}
+                                    <p class="cv-interview"><span class="material-symbols-outlined">event</span>Interview {{ application.interview_at|date:"D j M Y, H:i" }} · {{ application.get_interview_mode_display }}{% if application.interview_location %} · {{ application.interview_location }}{% endif %}</p>
+                                    {% endif %}
+                                    {% if application.cv %}<p class="muted-text"><a class="view-all-link" href="{% url 'application_cv' application.pk %}" target="_blank" rel="noopener">View CV</a></p>{% endif %}
+                                </div>
+                                <div class="internship-actions">
+                                    <form method="post" action="{% url 'update_application_status' application.pk %}" class="status-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{% url 'dashboards:company' %}">
+                                        <select name="status" aria-label="Status for {{ application.student.full_name }}">
+                                            {% for value in status_choices %}{% if value != "Interview" or application.interview_at %}<option value="{{ value }}" {% if application.status == value %}selected{% endif %}>{{ value }}</option>{% endif %}{% endfor %}
+                                        </select>
+                                        <button class="primary-button small-button" type="submit">Save</button>
+                                    </form>
+                                </div>
+                            </article>
+                            {% empty %}
+                            <p class="muted-text">No applications yet. They appear here as soon as students apply.</p>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                    <section class="panel company-overview-panel" id="company-profile">
+                        <div class="panel-heading">
+                            <h2>Company Profile &amp; Overview</h2>
+                            <a class="primary-button small-button" href="{% url 'dashboards:company_profile' %}">Edit profile</a>
+                        </div>
+                        <div class="section-rule rule-medium"></div>
+                        {% if company_profile.overview %}
+                        <p class="overview-text" style="white-space:pre-line">{{ company_profile.overview }}</p>
+                        {% else %}
                         <p class="overview-text">
                             {{ user.company_name|default:"Your company" }} partners with Haigazian University to offer accredited internships.
                         </p>
+                        <p class="muted-text">Tell students what your company does and what interns will learn: <a class="view-all-link" href="{% url 'dashboards:company_profile' %}">write your overview</a>.</p>
+                        {% endif %}
                     </section>
                 </div>
 
@@ -123,6 +143,7 @@
                     <section class="panel company-details-panel">
                         <div class="panel-heading">
                             <h2>Company Details</h2>
+                            <a class="view-all-link" href="{% url 'dashboards:company_profile' %}">Edit</a>
                         </div>
 
                         <div class="details-list">
@@ -134,21 +155,87 @@
                                 </div>
                             </div>
                             <div class="detail-row">
+                                <span class="material-symbols-outlined detail-icon">person</span>
+                                <div>
+                                    <p class="detail-label">Representative</p>
+                                    <p class="detail-value">{{ user.display_name }}</p>
+                                </div>
+                            </div>
+                            <div class="detail-row">
                                 <span class="material-symbols-outlined detail-icon">mail</span>
                                 <div>
                                     <p class="detail-label">Email</p>
                                     <p class="detail-value">{{ user.email }}</p>
                                 </div>
                             </div>
+                            <div class="detail-row">
+                                <span class="material-symbols-outlined detail-icon">location_on</span>
+                                <div>
+                                    <p class="detail-label">Location</p>
+                                    <p class="detail-value">{{ company_profile.location|default:"Not set" }}</p>
+                                </div>
+                            </div>
+                            <div class="detail-row">
+                                <span class="material-symbols-outlined detail-icon">schedule</span>
+                                <div>
+                                    <p class="detail-label">Working hours</p>
+                                    <p class="detail-value">{{ company_profile.working_hours|default:"Not set" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel company-details-panel">
+                        <div class="panel-heading">
+                            <h2>Current Interns</h2>
+                            <a class="view-all-link" href="{% url 'company_applications' %}?status=Accepted">All</a>
+                        </div>
+                        <div class="details-list">
+                            {% for application in interns %}
+                            <div class="detail-row">
+                                <span class="material-symbols-outlined detail-icon">badge</span>
+                                <div>
+                                    <p class="detail-label">{{ application.listing.title }} · {{ application.get_placement_status_display }}</p>
+                                    <p class="detail-value">{{ application.student.full_name }} ·
+                                        {% if application.evaluation_or_none %}
+                                        <a class="view-all-link" href="{% url 'placement_evaluation' application.pk %}">View evaluation</a>
+                                        {% else %}
+                                        <a class="view-all-link" href="{% url 'evaluate_placement' application.pk %}">Evaluate</a>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <p class="muted-text">Accepted students appear here once the university coordinator approves the placement.</p>
+                            {% endfor %}
+                        </div>
+                    </section>
+
+                    <section class="panel company-details-panel">
+                        <div class="panel-heading">
+                            <h2>Waiting for the Coordinator</h2>
+                        </div>
+                        <div class="details-list">
+                            {% for application in awaiting_coordinator %}
+                            <div class="detail-row">
+                                <span class="material-symbols-outlined detail-icon">{% if application.placement_status == "Rejected" %}block{% else %}hourglass_top{% endif %}</span>
+                                <div>
+                                    <p class="detail-label">{{ application.listing.title }}</p>
+                                    <p class="detail-value">{{ application.student.full_name }} · {{ application.placement_label }}</p>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <p class="muted-text">When you accept an applicant, the university coordinator approves the placement before it becomes official.</p>
+                            {% endfor %}
                         </div>
                     </section>
 
                     <section class="panel advisory-panel">
                         <h2>Academic Advisory</h2>
                         <p>Direct point of contact for Haigazian University placement &amp; credit accreditation.</p>
-                        <a class="contact-link" href="#">
+                        <a class="contact-link" href="{% url 'help' %}#support">
                             <span class="material-symbols-outlined">mail</span>
-                            <span>Contact Dr. Kevorkian</span>
+                            <span>Contact the internship coordinator</span>
                         </a>
                     </section>
                 </aside>
@@ -166,11 +253,10 @@
 
     <footer class="site-footer">
         <div class="footer-inner">
-            <div>© 2024 Haigazian University. HUIntern Industry Partnership Network.</div>
+            <div>© {% now "Y" %} Haigazian University. HUIntern Industry Partnership Network.</div>
             <nav class="footer-links" aria-label="Footer Navigation">
-                <a href="#">Support Desk</a>
-                <a href="#">Employer Terms</a>
-                <a href="#">Privacy Policy</a>
+                <a href="{% url 'help' %}#support">Support</a>
+                <a href="{% url 'privacy' %}">Privacy</a>
             </nav>
         </div>
     </footer>

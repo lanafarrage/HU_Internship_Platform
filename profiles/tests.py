@@ -1,3 +1,5 @@
+from accounts.factories import sample_pdf
+
 import os
 import tempfile
 
@@ -14,7 +16,7 @@ User = get_user_model()
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class ProfileTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user("lana", password="pass12345")
+        self.user = User.objects.create_user("lana", "lana@example.test", password="pass12345")
         self.client.force_authenticate(self.user)
 
     def test_create_and_edit_profile(self):
@@ -24,12 +26,12 @@ class ProfileTests(APITestCase):
         self.assertEqual(r.data["full_name"], "Lana F")
 
     def test_cv_upload_and_replace(self):
-        first = SimpleUploadedFile("a.pdf", b"%PDF-1", content_type="application/pdf")
+        first = SimpleUploadedFile("a.pdf", sample_pdf(), content_type="application/pdf")
         self.client.patch("/api/profile/me/", {"cv": first}, format="multipart")
         old_path = StudentProfile.objects.get(user=self.user).cv.path
         self.assertTrue(os.path.exists(old_path))
 
-        second = SimpleUploadedFile("b.pdf", b"%PDF-2", content_type="application/pdf")
+        second = SimpleUploadedFile("b.pdf", sample_pdf(), content_type="application/pdf")
         r = self.client.patch("/api/profile/me/", {"cv": second}, format="multipart")
         self.assertEqual(r.status_code, 200)
         self.assertFalse(os.path.exists(old_path))  # old file removed
@@ -58,7 +60,7 @@ class ProfileTests(APITestCase):
         self.assertEqual(r.data["student_skills"], [])
 
     def test_cannot_touch_another_students_skill(self):
-        other = User.objects.create_user("sara", password="pass12345")
+        other = User.objects.create_user("sara", "sara@example.test", password="pass12345")
         other_profile = StudentProfile.objects.create(user=other, full_name="Sara")
         skill = Skill.objects.create(name="SQL")
         ss = StudentSkill.objects.create(profile=other_profile, skill=skill)

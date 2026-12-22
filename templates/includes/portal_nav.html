@@ -1,0 +1,55 @@
+<header class="pt-header">
+    <div class="pt-header-inner">
+      <a class="pt-brand" href="{% url 'accounts:site_home' %}">
+        <span class="pt-brand-icon"><span class="material-symbols-outlined" aria-hidden="true">
+          {% if user.role == "coordinator" %}admin_panel_settings{% elif user.role == "supervisor" %}school{% elif user.role == "company_rep" %}domain{% else %}person{% endif %}
+        </span></span>
+        <span>
+          <h1>HUIntern</h1>
+          {% if user.is_authenticated %}
+          <p>{{ user.display_name }} &middot; {% if user.role == "company_rep" and user.company_name and user.company_name != user.display_name %}{{ user.company_name }} &middot; {% endif %}{{ user.get_role_display }} portal</p>
+          {% endif %}
+        </span>
+      </a>
+
+      {% if user.is_authenticated %}
+      <nav class="pt-nav" aria-label="Portal navigation">
+        <a class="pt-nav-link" href="{% url 'accounts:site_home' %}" data-portal-back><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Back</a>
+        {% with name=request.resolver_match.view_name %}
+        {% if user.role == "student" %}
+          <a class="pt-nav-link {% if name == 'dashboards:student' %}is-active{% endif %}" href="{% url 'dashboards:student' %}"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span>Dashboard</a>
+          <a class="pt-nav-link {% if name == 'student_profile' %}is-active{% endif %}" href="{% url 'student_profile' %}"><span class="material-symbols-outlined" aria-hidden="true">person</span>Profile</a>
+          <a class="pt-nav-link {% if name == 'browse_internships' or name == 'recommended_internships' or name == 'apply_internship' %}is-active{% endif %}" href="{% url 'browse_internships' %}"><span class="material-symbols-outlined" aria-hidden="true">work</span>Internships</a>
+          <a class="pt-nav-link {% if name == 'my_applications' %}is-active{% endif %}" href="{% url 'my_applications' %}"><span class="material-symbols-outlined" aria-hidden="true">description</span>Applications</a>
+        {% elif user.role == "company_rep" %}
+          <a class="pt-nav-link {% if name == 'dashboards:company' %}is-active{% endif %}" href="{% url 'dashboards:company' %}"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span>Dashboard</a>
+          {% with interns=request.GET.status %}
+          <a class="pt-nav-link {% if name == 'listing_applicants' or name == 'company_applications' and interns != 'Accepted' %}is-active{% endif %}" href="{% url 'company_applications' %}"><span class="material-symbols-outlined" aria-hidden="true">group</span>Applicants</a>
+          <a class="pt-nav-link {% if name == 'company_applications' and interns == 'Accepted' or name == 'evaluate_placement' or name == 'placement_evaluation' %}is-active{% endif %}" href="{% url 'company_applications' %}?status=Accepted"><span class="material-symbols-outlined" aria-hidden="true">badge</span>Interns</a>
+          {% endwith %}
+          <a class="pt-nav-link {% if name == 'dashboards:company_profile' %}is-active{% endif %}" href="{% url 'dashboards:company_profile' %}"><span class="material-symbols-outlined" aria-hidden="true">apartment</span>Profile</a>
+        {% elif user.role == "coordinator" %}
+          <a class="pt-nav-link {% if name == 'dashboards:coordinator' %}is-active{% endif %}" href="{% url 'dashboards:coordinator' %}"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span>Dashboard</a>
+          <a class="pt-nav-link {% if name == 'coordinator:queue' %}is-active{% endif %}" href="{% url 'coordinator:queue' %}"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>Approvals</a>
+          <a class="pt-nav-link {% if name == 'coordinator:placements' or name == 'coordinator:placement_detail' %}is-active{% endif %}" href="{% url 'coordinator:placements' %}"><span class="material-symbols-outlined" aria-hidden="true">badge</span>Placements</a>
+          <a class="pt-nav-link {% if name == 'coordinator:students' or name == 'coordinator:student_detail' %}is-active{% endif %}" href="{% url 'coordinator:students' %}"><span class="material-symbols-outlined" aria-hidden="true">groups</span>Students</a>
+          <a class="pt-nav-link {% if name == 'coordinator:evaluations' or name == 'coordinator:evaluation_detail' %}is-active{% endif %}" href="{% url 'coordinator:evaluations' %}"><span class="material-symbols-outlined" aria-hidden="true">grading</span>Evaluations</a>
+          <a class="pt-nav-link {% if name == 'coordinator:profile' %}is-active{% endif %}" href="{% url 'coordinator:profile' %}"><span class="material-symbols-outlined" aria-hidden="true">person</span>Profile</a>
+        {% elif user.role == "supervisor" %}
+          <a class="pt-nav-link {% if name == 'dashboards:supervisor' %}is-active{% endif %}" href="{% url 'dashboards:supervisor' %}"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span>Dashboard</a>
+          <a class="pt-nav-link {% if name == 'dashboards:supervisor_profile' %}is-active{% endif %}" href="{% url 'dashboards:supervisor_profile' %}"><span class="material-symbols-outlined" aria-hidden="true">person</span>Profile</a>
+        {% endif %}
+        {% if user.role == "company_rep" or user.role == "student" %}
+          <a class="pt-nav-link {% if request.resolver_match.namespace == 'assistant' %}is-active{% endif %}" href="{% url 'assistant:action_new' %}"><span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>AI Agent</a>
+        {% else %}
+          <a class="pt-nav-link {% if name == 'assistant:chat' %}is-active{% endif %}" href="{% url 'assistant:chat' %}"><span class="material-symbols-outlined" aria-hidden="true">chat_bubble</span>Assistant</a>
+        {% endif %}
+        {% endwith %}
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="pt-nav-link"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Logout</button>
+        </form>
+      </nav>
+      {% endif %}
+    </div>
+  </header>

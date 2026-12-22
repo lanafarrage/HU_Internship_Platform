@@ -9,11 +9,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'internships/css/browse.css' %}">
+  <script src="{% static 'js/session-guard.js' %}"></script>
+  {% include "includes/portal_nav_assets.html" %}
 </head>
 <body>
+    {% include "includes/portal_nav.html" %}
 
     <div class="header">
-        <a href="{% url 'dashboards:student' %}" class="back-btn">&larr; Back</a>
         <h1>Find the right internship for you!</h1>
         <a href="{% url 'recommended_internships' %}" class="rec-btn">✨ Recommended for you</a>
     </div>
@@ -46,9 +48,17 @@
         <button type="submit" class="btn-search">Search</button>
     </form>
 
+    <form id="compare-form" method="get" action="{% url 'assistant:student_compare' %}" class="compare-bar">
+        <span>Tick 2–4 internships to compare them (skills, commute and trade-offs) with AI.</span>
+        <button type="submit" class="btn-search">✨ Compare selected</button>
+    </form>
+
     <div class="content">
        {% for listing in listings %}
     <div class="card">
+        <label class="compare-pick">
+            <input type="checkbox" name="ids" value="{{ listing.public_id }}" form="compare-form"> Compare
+        </label>
         <h3>{{ listing.title }}</h3>
         <div class="meta-info">
             {% if listing.category == 'Software Engineering' %}
@@ -70,10 +80,18 @@
             <strong>Required skills:</strong> {{ listing.required_skills }}
         </div>
         <div class="apply-wrap">
-            {% if listing.pk in applied_ids %}
+            {% if listing.application_state == 'applied' %}
                 <span class="btn-apply" style="background: #94a3b8;">Applied ✓</span>
+            {% elif listing.deadline_passed %}
+                <span class="btn-apply" style="background: #94a3b8;">Deadline passed</span>
+            {% elif listing.application_state == 'reapply' %}
+                <a href="{% url 'apply_internship' listing.public_id %}" class="btn-apply">Reapply</a>
+            {% elif listing.application_state == 'removed' %}
+                <span class="btn-apply" style="background: #94a3b8;">Application removed</span>
+            {% elif listing.application_state == 'withdrawn' %}
+                <span class="btn-apply" style="background: #94a3b8;">Withdrawn ? Retry used</span>
             {% else %}
-                <a href="{% url 'apply_internship' listing.pk %}" class="btn-apply">Apply Now</a>
+                <a href="{% url 'apply_internship' listing.public_id %}" class="btn-apply">Apply Now</a>
             {% endif %}
         </div>
     </div>

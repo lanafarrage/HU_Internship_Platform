@@ -1,0 +1,67 @@
+{% extends "portal_base.html" %}
+{% block title %}Company profile{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'dashboards:company' %}">← Back to dashboard</a>
+    <h2>Company Profile &amp; Overview</h2>
+    <p>Students see this on your internship listings when they apply.</p>
+  </div>
+</div>
+
+<section class="pt-panel">
+  <form method="post" class="pt-form">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="pt-msg error">{{ error }}</div>{% endfor %}
+
+    <h3>Company &amp; contact</h3>
+    <div class="pt-rule"></div>
+    {% for field in form %}{% if field.name == "company_name" or field.name == "email" %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }} *</label>
+        {{ field }}
+        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+        {% for e in field.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+    {% endif %}{% endfor %}
+    <div class="pt-form-row">
+      {% for field in form %}{% if field.name == "first_name" or field.name == "last_name" %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }} *</label>
+          {{ field }}
+          {% for e in field.errors %}<div class="error">{{ e }}</div>{% endfor %}
+        </div>
+      {% endif %}{% endfor %}
+    </div>
+
+    <h3 style="margin-top:10px">Location &amp; working hours</h3>
+    <div class="pt-rule"></div>
+    <div class="pt-form-row">
+      {% for field in form %}{% if field.name == "location" or field.name == "working_hours" %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {% for e in field.errors %}<div class="error">{{ e }}</div>{% endfor %}
+        </div>
+      {% endif %}{% endfor %}
+    </div>
+
+    <h3 style="margin-top:10px">Overview</h3>
+    <div class="pt-rule"></div>
+    <div class="field">
+      <label for="{{ form.overview.id_for_label }}">{{ form.overview.label }}</label>
+      {{ form.overview }}
+      <div class="help">{{ form.overview.help_text }}</div>
+      {% for e in form.overview.errors %}<div class="error">{{ e }}</div>{% endfor %}
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" type="submit">Save profile</button>
+      <a class="btn btn-ghost" href="{% url 'dashboards:company' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

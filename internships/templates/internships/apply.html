@@ -1,36 +1,117 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Apply for {{ listing.title }}</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
-        .container { max-width: 700px; margin: 50px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        h2 { color: #0f172a; margin-top: 0; }
-        p { color: #475569; line-height: 1.5; }
-        textarea { width: 100%; height: 150px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 10px; font-family: inherit; font-size: 14px; outline: none; }
-        textarea:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
-        .btn-submit { background: #0284c7; color: white; border: none; padding: 12px 20px; font-size: 16px; font-weight: 600; border-radius: 8px; cursor: pointer; margin-top: 15px; }
-        .btn-submit:hover { background: #0369a1; }
-        .back-link { display: inline-block; margin-bottom: 20px; color: #0284c7; text-decoration: none; font-weight: 600; }
-    </style>
-</head>
-<body>
+{% extends "portal_base.html" %}
+{% block title %}Apply for {{ listing.title }}{% endblock %}
 
-    <div class="container">
-        <a href="{% url 'browse_internships' %}" class="back-link">&larr; Back to Browse</a>
-        <h2>Apply for: {{ listing.title }}</h2>
-        <p><strong>Location:</strong> {{ listing.location }} | <strong>Category:</strong> {{ listing.category }}</p>
-        <p>{{ listing.description }}</p>
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'browse_internships' %}">← Back to browse</a>
+    <h2>{% if is_reapplication %}Reapply for{% else %}Apply for{% endif %} {{ listing.title }}</h2>
+    {% if is_reapplication %}<p>You can reapply once. Your withdrawn application stays in your history.</p>{% endif %}
+    <p>{{ listing.company.company_name|default:listing.company.username }} · {{ listing.category }} · Deadline {{ listing.deadline|date:"M j, Y" }}</p>
+  </div>
+</div>
 
-        <form method="post">
-            {% csrf_token %}
-            <label for="cover_letter"><strong>Cover Letter / Notes:</strong></label>
-            <textarea name="cover_letter" placeholder="Write a short cover letter or why you are a great fit..."></textarea>
-            <br>
-            <button type="submit" class="btn-submit">Submit Application</button>
+<div class="pt-grid pt-grid-2">
+  <div class="pt-col">
+    <section class="pt-panel">
+      <h3>About the internship</h3>
+      <div class="pt-rule"></div>
+      <p class="pt-text">{{ listing.description }}</p>
+      <dl class="pt-dl">
+        <dt>Location</dt><dd>{{ listing.location }}{% if listing.workplace_address %} · {{ listing.workplace_address }}{% endif %}</dd>
+        {% if listing.duration %}<dt>Duration</dt><dd>{{ listing.duration }}</dd>{% endif %}
+        <dt>Required skills</dt><dd>{{ listing.required_skills }}</dd>
+      </dl>
+    </section>
+
+    <section class="pt-panel">
+      <div class="pt-panel-head">
+        <h3>Your application</h3>
+        <form method="post" action="{% url 'assistant:student_draft' listing.public_id %}" class="inline-form">
+          {% csrf_token %}
+          <p class="muted small">Drafting sends your listed skills, academic details, and any notes you enter to the AI service. Leave personal contact details out of the notes.</p>
+          <input type="hidden" name="notes" value="">
+          <button class="btn btn-sm btn-secondary" type="submit" title="The AI writes a first draft from your profile. You can edit it before sending."><span class="material-symbols-outlined">auto_awesome</span>Draft with AI</button>
         </form>
-    </div>
+      </div>
+      <div class="pt-rule"></div>
+      {% if ai_error %}<div class="pt-msg error">{{ ai_error }}</div>{% endif %}
+      {% if draft %}<div class="pt-callout" style="margin-bottom:12px"><span class="pt-ai-badge">AI draft</span> Read and edit it before submitting: it's based only on your profile.</div>{% endif %}
+      <form method="post" action="{% url 'apply_internship' listing.public_id %}" class="pt-form" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="field">
+          <label for="cover_letter">Cover letter / notes</label>
+          <textarea id="cover_letter" name="cover_letter" rows="9" placeholder="Write a short cover letter or why you are a great fit...">{% firstof cover_letter draft "" %}</textarea>
+        </div>
 
-</body>
-</html>
+        <div class="field">
+          <label>CV sent with this application</label>
+          {% if profile_cv_name %}
+            <div class="pt-callout ok">
+              <strong>{{ profile_cv_name }}</strong> from <a href="{% url 'student_profile' %}">your profile</a> is attached automatically.
+              The company receives it with your application.
+            </div>
+            <details style="margin-top:8px">
+              <summary class="small muted" style="cursor:pointer">Use a different CV for this application</summary>
+              <input type="file" name="cv" id="cv" accept=".pdf,.docx" style="margin-top:8px">
+              <div class="help">PDF or DOCX, up to 5 MB. Your profile CV stays the same.</div>
+            </details>
+          {% else %}
+            <div class="pt-callout warn">You don't have a CV on your profile yet. Upload one: it is sent to the company and saved to your profile for next time.</div>
+            <input type="file" name="cv" id="cv" accept=".pdf,.docx" required style="margin-top:8px">
+            <div class="help">PDF or DOCX, up to 5 MB.</div>
+          {% endif %}
+          {% for e in cv_form.cv.errors %}<div class="error">{{ e }}</div>{% endfor %}
+        </div>
+        {% for error in cv_form.non_field_errors %}<p class="pt-msg error">{{ error }}</p>{% endfor %}
+        <input type="hidden" name="attempt" value="{% if is_reapplication %}reapply{% else %}first{% endif %}">
+        <button type="submit" class="btn">{% if is_reapplication %}Submit reapplication{% else %}Submit application{% endif %}</button>
+      </form>
+    </section>
+  </div>
+
+  <aside class="pt-col">
+    <section class="pt-panel">
+      <h3>About {{ listing.company.company_name|default:"the company" }}</h3>
+      <div class="pt-rule"></div>
+      {% if company_profile.overview %}<p class="pt-text">{{ company_profile.overview }}</p>{% endif %}
+      <dl class="pt-dl">
+        {% if company_profile.location %}<dt>Location</dt><dd>{{ company_profile.location }}</dd>{% endif %}
+        {% if company_profile.working_hours %}<dt>Working hours</dt><dd>{{ company_profile.working_hours }}</dd>{% endif %}
+        <dt>Contact</dt><dd>{{ listing.company.email }}</dd>
+      </dl>
+    </section>
+
+    <section class="pt-panel">
+      <h3>Commute</h3>
+      <div class="pt-rule"></div>
+      {% if commute.has_distance %}
+        <div class="pt-stats" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+          <div class="pt-stat"><strong>{{ commute.distance_km }} km</strong><span>{% if commute.status == "ok" %}By road{% else %}Straight line{% endif %}</span></div>
+          <div class="pt-stat"><strong>{% if commute.duration_label %}{{ commute.duration_label }}{% else %}—{% endif %}</strong><span>Driving time</span></div>
+        </div>
+        <p class="muted small">From “{{ commute.origin }}” to “{{ commute.destination }}”. {{ commute.message }}</p>
+      {% else %}
+        <div class="pt-callout {% if commute.status == 'remote' %}ok{% else %}warn{% endif %}">{{ commute.message }}</div>
+      {% endif %}
+      {% if commute.status != "remote" %}
+      <form method="get" class="inline-form" style="margin-top:12px">
+        <input type="text" name="from" value="{{ commute_origin }}" placeholder="Starting point, e.g. Jounieh" aria-label="Starting point" style="flex:1">
+        <button class="btn btn-sm btn-secondary" type="submit">Update</button>
+      </form>
+      {% if not profile_address %}<p class="small"><a href="{% url 'student_profile' %}">Save your home address on your profile →</a></p>{% endif %}
+      {% endif %}
+    </section>
+
+    <section class="pt-panel">
+      <h3>Am I a good fit?</h3>
+      <div class="pt-rule"></div>
+      <p class="muted">The AI compares your profile and skills with this internship and tells you your strengths, gaps and what to highlight.</p>
+      <form method="post" action="{% url 'assistant:student_fit' listing.public_id %}">
+        {% csrf_token %}
+        <button class="btn" type="submit"><span class="material-symbols-outlined">auto_awesome</span>Check my fit</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

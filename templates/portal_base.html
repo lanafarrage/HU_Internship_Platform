@@ -1,0 +1,29 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}HUIntern{% endblock %} | HUIntern</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  {% include "includes/portal_nav_assets.html" %}
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+  {% block extra_css %}{% endblock %}
+  <script src="{% static 'js/session-guard.js' %}"></script>
+</head>
+<body>
+  {% include "includes/portal_nav.html" %}
+
+  <main class="pt-main">
+    <div class="pt-container {% block container_class %}{% endblock %}">
+      {% for message in messages %}
+        <div class="pt-msg {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="pt-footer">© {% now "Y" %} Haigazian University. HUIntern Industry Partnership Network. <a href="{% url 'help' %}">Help</a> &middot; <a href="{% url 'privacy' %}">Privacy</a></footer>
+</body>
+</html>

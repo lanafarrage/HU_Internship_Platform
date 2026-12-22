@@ -1,0 +1,72 @@
+{% extends "portal_base.html" %}
+{% block title %}Confirm AI action{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    {% if user.role == "coordinator" %}<a class="btn btn-ghost btn-sm" href="{% url 'assistant:chat' %}">Back to Assistant</a>{% else %}
+    <a class="btn btn-ghost btn-sm" href="{% url 'assistant:action_new' %}">← AI actions</a>{% endif %}
+    <h2>{{ action.get_kind_display }}</h2>
+    <p>You asked: “{{ action.instruction }}”</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <span class="pill pill-{{ action.status }}">{% if expired %}Expired{% else %}{{ action.get_status_display }}{% endif %}</span>
+</div>
+
+<section class="pt-panel">
+  {% if action.explanation %}
+    <div class="pt-callout" style="margin-bottom:16px"><span class="pt-ai-badge">AI</span> {{ action.explanation }}</div>
+  {% endif %}
+
+  {% if action.status == "proposed" and not expired %}
+    <h3>{% if rows %}These {{ rows|length }} record{{ rows|pluralize }} will change{% else %}Nothing left to change{% endif %}</h3>
+    <div class="pt-rule"></div>
+    <ul class="pt-list">
+      {% for row in rows %}
+      <li class="pt-row">
+        <div class="pt-row-main"><strong>{{ row.title }}</strong><span class="muted">{{ row.detail }}</span></div>
+        <span class="pill pill-{{ row.status }}">{{ row.status }}</span>
+        <span class="muted">→</span>
+        <span class="pill {% if row.next_status %}pill-{{ row.next_status }}{% elif action.kind == 'reject_applicants' %}pill-Rejected{% endif %}">
+          {% if row.next_status %}{{ row.next_status }}{% elif action.kind == "reject_applicants" %}Rejected{% elif action.kind == "accept_applicants" %}Accepted{% elif action.kind == "reset_applicants" %}Pending{% elif action.kind == "delete_listing" or action.kind == "delete_applicants" %}Removed{% elif action.kind == "apply_best" or action.kind == "apply_nearest" or action.kind == "apply_matching" %}Applied{% elif action.kind == "reopen_listing" %}Open{% elif action.kind == "close_listing" %}Closed{% elif action.kind == "withdraw_applications" %}Withdrawn{% else %}Archived{% endif %}
+        </span>
+      </li>
+      {% empty %}
+      <li class="pt-empty">These records changed since the proposal, so there's nothing left to do.</li>
+      {% endfor %}
+    </ul>
+    {% if action.kind == "approve_placements" %}<p class="muted small">Confirming makes these placements official.</p>{% endif %}
+    {% if action.kind == "reject_applicants" %}<p class="muted small">Rejected applications are kept, and the students will see the new status.</p>{% endif %}
+    {% if action.kind == "delete_listing" %}<p class="muted small">This removes the selected listings from the portal. Application history is kept so you can undo the removal.</p>{% endif %}
+    {% if action.kind == "delete_applicants" %}<p class="muted small">This removes the selected applications from your applicant lists. Students can still see their application history. You can undo the removal.</p>{% endif %}
+    {% if cv_name %}<p class="muted small">Your saved CV ({{ cv_name }}) will be sent to each company with no cover letter.</p>{% endif %}
+    <div class="btn-row" style="margin-top:16px">
+      {% if rows %}
+      <form method="post" action="{% url 'assistant:action_confirm' action.pk %}">
+        {% csrf_token %}
+        <button class="btn {% if action.kind == 'reject_applicants' or action.kind == 'withdraw_applications' or action.kind == 'delete_listing' or action.kind == 'delete_applicants' %}btn-danger{% endif %}" type="submit">Confirm</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'assistant:action_cancel' action.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-secondary" type="submit">Cancel</button>
+      </form>
+    </div>
+    <p class="muted small" style="margin-top:12px">This proposal expires 15 minutes after it was made.</p>
+  {% elif expired %}
+    <p>This proposal expired before it was confirmed, so nothing was changed. <a href="{% url 'assistant:action_new' %}">Ask again</a>.</p>
+  {% else %}
+    <p>{% if action.result %}{{ action.result }}{% else %}Nothing was changed.{% endif %}</p>
+    {% if action.can_undo %}
+      <a class="btn btn-secondary" href="{% url 'assistant:action_undo' action.pk %}">Undo</a>
+    {% elif action.undone_at %}
+      <p>{{ action.undo_result }}</p>
+      <p class="muted small">Undone on {{ action.undone_at|date:"M j, Y H:i" }}.</p>
+    {% elif action.status == "executed" %}
+      <p class="muted small">This action has no saved undo data.</p>
+    {% endif %}
+    <p class="muted small">{% if action.undone_at %}Originally confirmed{% else %}{{ action.get_status_display }}{% endif %}{% if action.decided_at %} on {{ action.decided_at|date:"M j, Y H:i" }}{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

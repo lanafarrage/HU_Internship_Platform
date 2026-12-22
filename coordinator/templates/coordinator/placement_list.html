@@ -1,0 +1,54 @@
+{% extends "portal_base.html" %}
+{% block title %}Placements{% endblock %}
+
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <h2>Placements</h2>
+    <p>Every application a company accepted, and where your decision stands.</p>
+  </div>
+</div>
+
+<div class="pt-tabs">
+  <a class="pt-tab {% if not status %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}{% endif %}">All</a>
+  {% for value, label in statuses %}
+    <a class="pt-tab {% if status == value %}is-active{% endif %}" href="?status={{ value }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<section class="pt-panel">
+  <form method="get" class="inline-form" style="margin-bottom:14px">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    {% if evaluation %}<input type="hidden" name="evaluation" value="{{ evaluation }}">{% endif %}
+    <label class="sr-only" for="q">Search</label>
+    <input type="text" id="q" name="q" value="{{ query }}" placeholder="Student or company name">
+    <button class="btn btn-sm" type="submit">Search</button>
+    {% if query or evaluation %}<a class="btn btn-sm btn-ghost" href="?{% if status %}status={{ status }}{% endif %}">Clear</a>{% endif %}
+  </form>
+  {% if evaluation == "missing" %}<p class="muted small">Showing placements with no evaluation yet.</p>{% endif %}
+  <div class="pt-table-wrap">
+    <table class="pt-table">
+      <thead>
+        <tr><th>Student</th><th>Internship</th><th>Accepted</th><th>Status</th><th>Evaluation</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in placements %}
+        <tr>
+          <td><strong>{{ a.student.full_name }}</strong></td>
+          <td>{{ a.listing.title }}<br><span class="muted small">{{ a.listing.company.company_name|default:a.listing.company.username }}</span></td>
+          <td class="muted">{{ a.status_updated_at|default:a.applied_at|date:"M j, Y" }}</td>
+          <td>
+            <span class="pill pill-{{ a.placement_status }}">{{ a.get_placement_status_display }}</span>
+            {% if a.final_result %}<span class="pill pill-{{ a.final_result }}">{{ a.final_result }}</span>{% endif %}
+          </td>
+          <td>{% if a.evaluation_or_none %}<a href="{% url 'coordinator:evaluation_detail' a.evaluation.pk %}">Received</a>{% elif a.placement_status == "Approved" %}<span class="muted">Missing</span>{% else %}<span class="muted">n/a</span>{% endif %}</td>
+          <td><a class="btn btn-sm btn-secondary" href="{% url 'coordinator:placement_detail' a.pk %}">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="pt-empty">No placements{% if status or query or evaluation %} match these filters{% else %} yet{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

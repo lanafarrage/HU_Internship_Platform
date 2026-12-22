@@ -1,78 +1,118 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile | HUIntern</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'internships/css/profile.css' %}">
-</head>
-<body>
-<body>
-    <div class="header">
-        <a href="{% url 'browse_internships' %}" class="back-btn">&larr; Browse</a>
-        <h1>My profile</h1>
-    </div>
+{% extends "portal_base.html" %}
+{% block title %}My profile{% endblock %}
 
-    <div class="content">
-        {% for message in messages %}
-            <div class="msg msg-{{ message.tags }}">{{ message }}</div>
+{% block content %}
+<div class="pt-page-head">
+  <div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'dashboards:student' %}">← Back to dashboard</a>
+    <h2>My profile</h2>
+    <p>Companies see this profile, your skills and your CV when you apply.</p>
+  </div>
+  <div class="pt-spacer"></div>
+  <a class="btn btn-secondary" href="{% url 'recommended_internships' %}"><span class="material-symbols-outlined">auto_awesome</span>See my recommendations</a>
+</div>
+
+<div class="pt-grid pt-grid-2">
+  <div class="pt-col">
+    <section class="pt-panel">
+      <div class="pt-panel-head">
+        <h3>Account details</h3>
+        <span class="pt-locked"><span class="material-symbols-outlined">lock</span>From your login account</span>
+      </div>
+      <div class="pt-rule"></div>
+      <dl class="pt-dl">
+        <dt>Full name</dt>
+        <dd>{% if user.get_full_name %}<strong>{{ user.get_full_name }}</strong>{% else %}<span class="muted">Not set yet</span>{% endif %}</dd>
+        <dt>ID number</dt>
+        <dd><strong>{{ user.username }}</strong></dd>
+        <dt>University email</dt>
+        <dd>{{ user.email|default:"—" }}</dd>
+      </dl>
+      {% if name_form %}
+        <div class="pt-callout warn" style="margin-top:14px">
+          Your account was created without a name, so the platform can only show your ID. Add your name once below.
+        </div>
+        <form method="post" class="pt-form" style="margin-top:12px">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="set_name">
+          <div class="pt-form-row">
+            {% include "includes/form_fields.html" with form=name_form %}
+          </div>
+          <button type="submit" class="btn btn-sm">Save my name</button>
+        </form>
+      {% else %}
+        <p class="muted small" style="margin:12px 0 0">Your name and ID come from your login credentials and can't be edited here. Contact the internship coordinator if they are wrong.</p>
+      {% endif %}
+    </section>
+
+    <section class="pt-panel">
+      <h3>Academic details, about me and CV</h3>
+      <div class="pt-rule"></div>
+      <form method="post" enctype="multipart/form-data" class="pt-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_profile">
+        {% for error in form.non_field_errors %}<div class="pt-msg error">{{ error }}</div>{% endfor %}
+        <div class="pt-form-row">
+          {% for field in form %}{% if field.name == "major" or field.name == "year_of_study" %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<div class="error">{{ e }}</div>{% endfor %}
+          </div>
+          {% endif %}{% endfor %}
+        </div>
+        {% for field in form %}{% if field.name != "major" and field.name != "year_of_study" %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{% if field.name == "cv" %}CV{% else %}{{ field.label }}{% endif %}</label>
+            {% if field.name == "cv" and cv_name %}
+              <p class="small" style="margin:0 0 6px">Current CV: <a href="{% url 'profile_cv' %}" target="_blank" rel="noopener">{{ cv_name }}</a></p>
+              <input type="file" name="cv" id="{{ field.id_for_label }}" accept=".pdf,.docx">
+            {% else %}
+              {{ field }}
+            {% endif %}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<div class="error">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}{% endfor %}
+        <button type="submit" class="btn">Save profile</button>
+      </form>
+    </section>
+  </div>
+
+  <aside class="pt-col">
+    <section class="pt-panel">
+      <h3>My skills</h3>
+      <div class="pt-rule"></div>
+      <p class="muted small">Type skills the way companies write them, for example <em>Python, SQL, Docker</em>. Companies see how well your skills match their internship.</p>
+      <form method="post" class="inline-form" style="margin-bottom:12px">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_skill">
+        <input type="text" name="skill" placeholder="Python, Django, SQL" aria-label="Skills to add" style="flex:1;min-width:140px">
+        <select name="level" aria-label="Level">
+          <option value="">Level (optional)</option>
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+        <button type="submit" class="btn btn-sm">Add</button>
+      </form>
+      <div class="pt-chips">
+        {% for ss in skills %}
+          <span class="pt-skill">
+            {{ ss.skill.name }}{% if ss.level %} · {{ ss.level }}{% endif %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="remove_skill">
+              <input type="hidden" name="skill_id" value="{{ ss.pk }}">
+              <button type="submit" title="Remove {{ ss.skill.name }}" aria-label="Remove {{ ss.skill.name }}">✕</button>
+            </form>
+          </span>
+        {% empty %}
+          <p class="pt-empty">No skills yet. Add some to get recommendations.</p>
         {% endfor %}
-
-        <div class="card">
-            <h2>My skills</h2>
-            <p class="help">Type skills the way companies write them, for example <em>Python, SQL, Docker</em>.</p>
-
-            <form method="post" class="add-row">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="add_skill">
-                <input type="text" name="skill" placeholder="Python, Django, SQL">
-                <select name="level">
-                    <option value="">Level (optional)</option>
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                </select>
-                <button type="submit" class="btn">Add</button>
-            </form>
-
-            {% for ss in skills %}
-                <span class="chip">
-                    {{ ss.skill.name }}{% if ss.level %} · {{ ss.level }}{% endif %}
-                    <form method="post">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="remove_skill">
-                        <input type="hidden" name="skill_id" value="{{ ss.pk }}">
-                        <button type="submit" class="btn-small" title="Remove">✕</button>
-                    </form>
-                </span>
-            {% empty %}
-                <p class="empty">No skills yet. Add some to get recommendations.</p>
-            {% endfor %}
-        </div>
-
-        <div class="card">
-            <h2>About me and CV</h2>
-            <form method="post" enctype="multipart/form-data">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="save_profile">
-                {{ form.non_field_errors }}
-                {% for field in form %}
-                    <div class="field">
-                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                        {{ field }}
-                        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-                        {% for e in field.errors %}<div class="error">{{ e }}</div>{% endfor %}
-                    </div>
-                {% endfor %}
-                <button type="submit" class="btn">Save profile</button>
-            </form>
-        </div>
-
-        <p><a href="{% url 'recommended_internships' %}">See my recommendations →</a></p>
-    </div>
-</body>
-</html>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

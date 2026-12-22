@@ -489,3 +489,11 @@ html, body { margin: 0; padding: 0; }
     .st-container { padding-left: 2rem; padding-right: 2rem; }
     .st-grid-4 { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ---- Sprint 2: placement cards ---- */
+.st-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-card-static { cursor: default; }
+.st-card-actions { margin-top: 8px; }
+@media (max-width: 900px) {
+  .st-grid-3 { grid-template-columns: 1fr; }
+}

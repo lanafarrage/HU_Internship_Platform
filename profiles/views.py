@@ -1,8 +1,11 @@
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.viewsets import ModelViewSet
+
+from accounts.models import Roles
+from accounts.permissions import user_has_role
 
 from .models import Skill, StudentProfile, StudentSkill
 from .serializers import SkillSerializer, StudentProfileSerializer, StudentSkillSerializer
@@ -15,9 +18,14 @@ def get_profile(user):
     return profile
 
 
+class IsStudent(BasePermission):
+    def has_permission(self, request, view):
+        return user_has_role(request.user, Roles.STUDENT)
+
+
 class ProfileMeView(RetrieveUpdateAPIView):
     serializer_class = StudentProfileSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsStudent]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_object(self):
@@ -36,7 +44,7 @@ class SkillListView(ListAPIView):
 
 class MySkillViewSet(ModelViewSet):
     serializer_class = StudentSkillSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsStudent]
 
     def get_queryset(self):
         # only the logged-in student's own skills

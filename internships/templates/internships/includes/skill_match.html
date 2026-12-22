@@ -1,0 +1,10 @@
+{# Skill alignment for one application. Needs: al (dict from services.skill_alignment) #}
+{% if al.score is None %}
+  <span class="muted small">No required skills listed</span>
+{% else %}
+  <div class="ap-match {% if al.score >= 70 %}high{% elif al.score >= 40 %}mid{% else %}low{% endif %}" title="Has: {{ al.matched|join:', '|default:'none' }}{% if al.missing %} · Missing: {{ al.missing|join:', ' }}{% endif %}">
+    <div class="pt-bar"><span style="width:{{ al.score }}%"></span></div>
+    <strong>{{ al.score }}%</strong>
+  </div>
+  <p class="ap-skills muted">{{ al.matched|length }} of {{ al.required|length }} required skills{% if al.missing %} · missing {{ al.missing|join:", " }}{% endif %}</p>
+{% endif %}

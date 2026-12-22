@@ -1,0 +1,15 @@
+{% extends "portal_base.html" %}
+{% block title %}HUIntern help{% endblock %}
+{% block container_class %}pt-narrow{% endblock %}
+{% block content %}
+<div class="pt-page-head"><h2>HUIntern help</h2></div>
+<section class="pt-panel">
+  <h3 id="accounts">Create an account and sign in</h3>
+  <p>Students sign up with an email ending in <strong>@students.haigazian.edu.lb</strong>. Company representatives sign up with their work email. After signup, <a href="{% url 'accounts:login' %}">sign in</a> with your username and password.</p>
+  <h3 id="applications">Applications and placements</h3>
+  <p>Students can reapply once after withdrawing, while the internship is open and the deadline is current. Companies review applications and schedule interviews. The university coordinator approves and completes placements.</p>
+  <h3 id="support">Support</h3>
+  <p>For access, placement, or privacy questions, contact your university internship coordinator through your usual university contact channel.</p>
+  <p><a href="{% url 'privacy' %}">How HUIntern handles your data</a></p>
+</section>
+{% endblock %}
