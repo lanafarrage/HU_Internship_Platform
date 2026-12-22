@@ -16,7 +16,7 @@ Including another URLconf
 """
 
 import posixpath
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -48,17 +48,24 @@ urlpatterns = [
 
 def development_media(request, path):
     normalized = posixpath.normpath(path.replace(chr(92), "/"))
-    directory, _, _ = normalized.partition("/")
+    pure_path = PurePosixPath(normalized)
+    parts = pure_path.parts
+    if pure_path.is_absolute() or len(parts) < 2:
+        raise Http404
+    directory = parts[0]
     if directory not in {"profile_pictures", "certification"}:
         raise Http404
+    if any(part in {"", ".", ".."} for part in parts):
+        raise Http404
     root = Path(settings.MEDIA_ROOT).resolve()
+    safe_relative = Path(*parts)
     try:
-        resolved = (root / normalized).resolve()
+        resolved = (root / safe_relative).resolve()
     except (OSError, ValueError, RuntimeError) as exc:
         raise Http404 from exc
     if not resolved.is_relative_to(root / directory):
         raise Http404
-    return serve(request, normalized, document_root=root)
+    return serve(request, str(safe_relative), document_root=root)
 
 
 if settings.DEBUG and settings.MEDIA_URL and not urlsplit(settings.MEDIA_URL).netloc:
